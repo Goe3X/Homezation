@@ -27,3 +27,4 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | - | Menge mit Einheit |
 | - | Artikelstamm mit Packungsgröße |
 | - | Artikel auf der Liste bearbeiten |
+| - | Einkaufsmodus je Geschäft |

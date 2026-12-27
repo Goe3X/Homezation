@@ -5,6 +5,11 @@ import { $, element, melde, versuche } from '../ui.js';
 let haushaltId = null;
 let artikel = [], produkte = [], geschaefte = [], kategorien = [];
 let bearbeitet = null; // Artikel im Bearbeiten-Dialog
+
+// Gewähltes Geschäft im Einkaufsmodus ('' = Modus aus), je Gerät gemerkt
+const SCHLUESSEL = 'einkauf-bei';
+let einkaufBei = '';
+try { einkaufBei = localStorage.getItem(SCHLUESSEL) ?? ''; } catch {}
 let abmelden = null;
 
 export async function starte(id) {
@@ -29,6 +34,7 @@ export async function laden() {
   $('vorschlaege').replaceChildren(...produkte.map((p) => new Option(p.name)));
   zeichneAuswahl($('geschaeft'), geschaefte, 'Geschäft');
   zeichneAuswahl($('kategorie'), kategorien, 'Kategorie');
+  zeichneModus();
   zeichneListe();
 }
 
@@ -41,6 +47,23 @@ function zeichneAuswahl(select, eintraege, titel) {
   );
   if (eintraege.some((e) => e.id === bisher)) select.value = bisher;
 }
+
+function zeichneModus() {
+  if (!geschaefte.some((g) => g.id === einkaufBei)) einkaufBei = '';
+  $('einkauf-bei').replaceChildren(
+    new Option('– Liste bearbeiten –', ''),
+    ...geschaefte.map((g) => new Option(g.name, g.id)),
+  );
+  $('einkauf-bei').value = einkaufBei;
+  $('app').classList.toggle('einkaufen', !!einkaufBei);
+}
+
+$('einkauf-bei').onchange = () => {
+  einkaufBei = $('einkauf-bei').value;
+  try { localStorage.setItem(SCHLUESSEL, einkaufBei); } catch {}
+  zeichneModus();
+  zeichneListe();
+};
 
 // Gruppiert nach einem Feld; ohne Zuordnung zuletzt
 function gruppiere(zeilen, feld, gruppen, ohne) {
@@ -68,10 +91,17 @@ function zeichneListe() {
   const offen = artikel.filter((a) => !a.erledigt_am);
   const liste = $('liste');
   liste.replaceChildren();
-  if (!offen.length) liste.append(element('p', 'Alles eingekauft.', 'leer'));
+  // Im Einkaufsmodus: Artikel des Geschäfts und "Egal wo" in einer Liste
+  const sichtbar = einkaufBei
+    ? offen.filter((a) => !a.geschaeft_id || a.geschaeft_id === einkaufBei)
+    : offen;
+  if (!sichtbar.length) liste.append(element('p', 'Alles eingekauft.', 'leer'));
 
-  for (const [geschaeft, imGeschaeft] of gruppiere(offen, 'geschaeft_id', geschaefte, 'Egal wo')) {
-    liste.append(element('h2', geschaeft));
+  const abschnitte = einkaufBei
+    ? (sichtbar.length ? [[null, sichtbar]] : [])
+    : gruppiere(sichtbar, 'geschaeft_id', geschaefte, 'Egal wo');
+  for (const [geschaeft, imGeschaeft] of abschnitte) {
+    if (geschaeft) liste.append(element('h2', geschaeft));
     for (const [kategorie, zeilen] of gruppiere(imGeschaeft, 'kategorie_id', kategorien, 'Ohne Kategorie')) {
       liste.append(element('h3', kategorie), ...zeilen.map(zeile));
     }
@@ -99,11 +129,16 @@ function zeile(a) {
   label.append(haken);
   haken.setAttribute('aria-label', a.name + ' abhaken');
 
-  // Antippen des Namens öffnet das Bearbeiten
+  // Antippen des Namens öffnet ebenfalls das Bearbeiten
   const inhalt = element('button', '', 'artikel');
   inhalt.type = 'button';
   inhalt.append(element('span', a.name), element('small', mengenText(a)));
-  inhalt.onclick = () => oeffne(a);
+  inhalt.onclick = () => (einkaufBei ? haken.click() : oeffne(a));
+
+  const stift = element('button', '✎', 'leise');
+  stift.type = 'button';
+  stift.setAttribute('aria-label', a.name + ' bearbeiten');
+  stift.onclick = () => oeffne(a);
 
   const weg = element('button', '✕', 'leise');
   weg.type = 'button';
@@ -115,7 +150,7 @@ function zeile(a) {
       await laden();
     });
   };
-  div.append(label, inhalt, weg);
+  div.append(label, inhalt, stift, weg);
   return div;
 }
 

@@ -29,3 +29,8 @@ dialog h2 { margin-top: 0; }
 #aendern h2, #aendern .breit { grid-column: 1 / -1; }
 #aendern label { display: grid; gap: .25rem; font-size: .85rem; align-content: end; }
 #aendern input, #aendern select { font-size: 1.0625rem; width: 100%; }
+#modus { display: flex; gap: .75rem; align-items: center; margin-bottom: 1rem; }
+#modus select { flex: 1; }
+.einkaufen #neu { display: none; }
+.einkaufen .zeile label, .einkaufen .zeile .artikel { padding-top: 1rem; padding-bottom: 1rem; }
+.einkaufen .zeile .leise { display: none; }
