@@ -1,1 +1,63 @@
 # Homezation
+
+Gemeinsame Haushalts-App: Einkaufsliste, später Aufgaben und Ausgaben.
+Statische Web-App auf GitHub Pages, Daten in Supabase.
+
+## Funktionen
+
+- Anmeldung mit E-Mail und Passwort
+- Gemeinsame Einkaufsliste mit Live-Sync
+- Menge mit Einheit (Stk, Pkg, g, kg, ml, l)
+- Gruppierung nach Geschäft und Kategorie
+- "Zuletzt gekauft" zum erneuten Hinzufügen
+
+## Aufbau
+
+```
+index.html            Oberfläche
+style.css             Gestaltung
+config.js             Supabase-URL und Publishable Key
+js/app.js             Start, verbindet Anmeldung und Ansichten
+js/auth.js            Anmelden und Abmelden
+js/db.js              alle Zugriffe auf Supabase
+js/ui.js              Helfer für die Oberfläche
+js/views/einkauf.js   Ansicht Einkaufsliste
+supabase/             Migrationen, Setup und RLS-Test
+```
+
+Regel: Nur `js/db.js` spricht mit Supabase. Jede neue Ansicht bekommt eine
+eigene Datei in `js/views/`.
+
+## Einrichtung
+
+1. Supabase-Projekt in einer EU-Region anlegen.
+2. Unter Authentication die Registrierung ausschalten und die Benutzer anlegen.
+3. Die Dateien in `supabase/migrations/` der Reihe nach im SQL Editor ausführen.
+4. `supabase/tests/rls_test.sql` ausführen. Ohne Fehlermeldung ist der Test bestanden.
+5. `supabase/setup_haushalt.sql` mit den eigenen Adressen ausführen.
+6. URL und Publishable Key in `config.js` eintragen.
+7. GitHub Pages aktivieren: Branch `main`, Ordner `/ (root)`.
+
+## Sicherheit
+
+Der Publishable Key in `config.js` darf öffentlich sein. Den Zugriff regelt die
+Row Level Security: Daten sieht nur, wer Mitglied des Haushalts ist.
+
+Nie committen: Service-Role- bzw. Secret-Key, Passwörter, E-Mail-Adressen.
+
+## Lokal testen
+
+```
+python3 -m http.server 8000
+```
+
+Danach `http://localhost:8000` öffnen. Die App arbeitet dabei mit den echten Daten.
+
+## Geplant
+
+- Artikelstamm: Einheit, Kategorie und Geschäft je Artikel merken
+- Aufgaben mit Navigation zwischen den Ansichten
+- Offline-Betrieb und App-Icon (PWA)
+- Ausgaben mit Monatsübersicht
+- Reihenfolge der Kategorien je Geschäft
+- Optional: Essensplan
