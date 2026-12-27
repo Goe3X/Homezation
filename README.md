@@ -55,9 +55,4 @@ Danach `http://localhost:8000` öffnen. Die App arbeitet dabei mit den echten Da
 
 ## Geplant
 
-- Artikelstamm: Einheit, Kategorie und Geschäft je Artikel merken
-- Aufgaben mit Navigation zwischen den Ansichten
-- Offline-Betrieb und App-Icon (PWA)
-- Ausgaben mit Monatsübersicht
-- Reihenfolge der Kategorien je Geschäft
-- Optional: Essensplan
+Siehe [BACKLOG.md](BACKLOG.md).
