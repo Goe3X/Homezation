@@ -1,0 +1,45 @@
+// Alle Zugriffe auf Supabase. Andere Dateien sprechen nur mit dieser.
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
+
+const client = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function frage(anfrage) {
+  const { data, error } = await anfrage;
+  if (error) throw error;
+  return data;
+}
+
+export const auth = {
+  anmelden: (email, password) => frage(client.auth.signInWithPassword({ email, password })),
+  abmelden: () => client.auth.signOut(),
+  // setTimeout: im Auth-Callback selbst dürfen keine Abfragen laufen
+  beiWechsel: (fn) => client.auth.onAuthStateChange((_e, session) => setTimeout(() => fn(session), 0)),
+};
+
+export async function haushaltVon(userId) {
+  const [mitglied] = await frage(client.from('mitglieder').select('haushalt_id').eq('user_id', userId));
+  return mitglied?.haushalt_id ?? null;
+}
+
+export const artikel = {
+  alle: () => frage(client.from('artikel').select('*').order('erstellt_am')),
+  neu: (werte) => frage(client.from('artikel').insert(werte)),
+  aendern: (id, werte) => frage(client.from('artikel').update(werte).eq('id', id)),
+  loeschen: (id) => frage(client.from('artikel').delete().eq('id', id)),
+  // Gibt eine Funktion zurück, die das Abo wieder beendet
+  beobachten(fn) {
+    const kanal = client.channel('artikel')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'artikel' }, fn)
+      .subscribe();
+    return () => client.removeChannel(kanal);
+  },
+};
+
+// Geschäfte und Kategorien sind gleich aufgebaut
+const stammliste = (tabelle) => ({
+  alle: () => frage(client.from(tabelle).select('id,name').order('name')),
+  neu: (werte) => frage(client.from(tabelle).insert(werte).select().single()),
+});
+export const geschaefte = stammliste('geschaefte');
+export const kategorien = stammliste('kategorien');

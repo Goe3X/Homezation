@@ -25,7 +25,11 @@
 
       <form id="neu">
         <input id="name" placeholder="Was brauchen wir?" autocomplete="off" required>
-        <input id="menge" placeholder="Menge" autocomplete="off">
+        <input id="anzahl" placeholder="Menge" inputmode="decimal" autocomplete="off">
+        <select id="einheit" aria-label="Einheit">
+          <option>Stk</option><option>Pkg</option><option>g</option>
+          <option>kg</option><option>ml</option><option>l</option>
+        </select>
         <select id="geschaeft" aria-label="Geschäft"></select>
         <select id="kategorie" aria-label="Kategorie"></select>
         <button>Hinzufügen</button>
@@ -39,6 +43,6 @@
       </div>
     </section>
   </main>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

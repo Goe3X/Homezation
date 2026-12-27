@@ -12,7 +12,7 @@ button { background: var(--akzent); border-color: var(--akzent); color: #fff; }
 button.leise { background: none; border: 0; color: var(--akzent); padding: .4rem; }
 #login { display: grid; gap: .75rem; margin-top: 3rem; }
 #neu { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-#neu button { grid-column: 1 / -1; }
+#neu #name, #neu button { grid-column: 1 / -1; }
 .zeile { display: flex; align-items: center; border-bottom: 1px solid var(--linie); }
 .zeile label { flex: 1; display: flex; gap: .75rem; align-items: center; padding: .75rem 0; }
 .zeile input { width: 1.4rem; height: 1.4rem; accent-color: var(--akzent); }
