@@ -29,3 +29,4 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | - | Artikel auf der Liste bearbeiten |
 | - | Passwort über E-Mail-Link zurücksetzen |
 | - | Einkaufsmodus je Geschäft |
+| - | Einkaufswagen mit "Bezahlt" |

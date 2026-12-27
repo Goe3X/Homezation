@@ -13,6 +13,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Artikel bearbeiten (Namen antippen)
 - Neues Passwort setzen über den Link aus der Zurücksetzen-E-Mail
 - Einkaufsmodus: Artikel eines Geschäfts samt "Egal wo" abhaken
+- Einkaufswagen je Geschäft: Abgehaktes bleibt dort bis "Bezahlt"
 - Artikelstamm: Einheit, Kategorie, Geschäft und Packungsgröße je Artikel
 
 ## Aufbau

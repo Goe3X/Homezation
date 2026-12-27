@@ -27,6 +27,9 @@ export const artikel = {
   alle: () => frage(client.from('artikel').select('*').order('erstellt_am')),
   neu: (werte) => frage(client.from('artikel').insert(werte)),
   aendern: (id, werte) => frage(client.from('artikel').update(werte).eq('id', id).select().single()),
+  // Alle übergebenen Artikel als gekauft markieren
+  bezahlen: (ids) => frage(client.from('artikel')
+    .update({ erledigt_am: new Date().toISOString(), wagen_geschaeft_id: null }).in('id', ids)),
   loeschen: (id) => frage(client.from('artikel').delete().eq('id', id)),
   // Gibt eine Funktion zurück, die das Abo wieder beendet
   beobachten(fn) {

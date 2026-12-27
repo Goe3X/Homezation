@@ -23,6 +23,7 @@ export function beende() {
   abmelden = haushaltId = null;
   $('liste').replaceChildren();
   $('chips').replaceChildren();
+  $('wagen').hidden = true;
   $('bearbeiten').close();
 }
 
@@ -92,10 +93,15 @@ function zeichneListe() {
   const liste = $('liste');
   liste.replaceChildren();
   // Im Einkaufsmodus: Artikel des Geschäfts und "Egal wo" in einer Liste
+  // und nur, was noch in keinem Wagen liegt
   const sichtbar = einkaufBei
-    ? offen.filter((a) => !a.geschaeft_id || a.geschaeft_id === einkaufBei)
+    ? offen.filter((a) => !a.wagen_geschaeft_id && (!a.geschaeft_id || a.geschaeft_id === einkaufBei))
     : offen;
-  if (!sichtbar.length) liste.append(element('p', 'Alles eingekauft.', 'leer'));
+  const wagen = einkaufBei ? offen.filter((a) => a.wagen_geschaeft_id === einkaufBei) : [];
+  zeichneWagen(wagen);
+  if (!sichtbar.length) {
+    liste.append(element('p', wagen.length ? 'Alles im Wagen.' : 'Alles eingekauft.', 'leer'));
+  }
 
   const abschnitte = einkaufBei
     ? (sichtbar.length ? [[null, sichtbar]] : [])
@@ -115,9 +121,33 @@ function zeichneListe() {
   $('chips').replaceChildren(...gekauft.map((a) => {
     const chip = element('button', '+ ' + a.name);
     chip.type = 'button';
-    chip.onclick = () => aendere(a.id, { erledigt_am: null });
+    chip.onclick = () => aendere(a.id, { erledigt_am: null, wagen_geschaeft_id: null });
     return chip;
   }));
+}
+
+function zeichneWagen(eintraege) {
+  $('wagen').hidden = !eintraege.length;
+  $('wagen-titel').textContent = `Einkaufswagen (${eintraege.length})`;
+  $('wagen-liste').replaceChildren(...eintraege.map((a) => {
+    const div = element('div', '', 'zeile');
+    const inhalt = element('div', '', 'artikel');
+    inhalt.append(element('span', a.name), element('small', mengenText(a)));
+    const zurueck = element('button', 'Entfernen', 'leise');
+    zurueck.type = 'button';
+    zurueck.setAttribute('aria-label', a.name + ' aus dem Wagen entfernen');
+    zurueck.onclick = () => aendere(a.id, { wagen_geschaeft_id: null });
+    div.append(inhalt, zurueck);
+    return div;
+  }));
+  $('bezahlt').onclick = async () => {
+    $('bezahlt').disabled = true; // kein doppeltes Antippen
+    await versuche(async () => {
+      await db.artikel.bezahlen(eintraege.map((a) => a.id));
+      await laden();
+    });
+    $('bezahlt').disabled = false;
+  };
 }
 
 function zeile(a) {
@@ -125,14 +155,18 @@ function zeile(a) {
   const label = element('label');
   const haken = element('input');
   haken.type = 'checkbox';
-  haken.onchange = () => aendere(a.id, { erledigt_am: new Date().toISOString() });
+  // Beim Einkaufen kommt der Artikel in den Wagen, sonst gilt er gleich als gekauft
+  haken.onchange = () => aendere(a.id, einkaufBei
+    ? { wagen_geschaeft_id: einkaufBei }
+    : { erledigt_am: new Date().toISOString(), wagen_geschaeft_id: null });
   label.append(haken);
-  haken.setAttribute('aria-label', a.name + ' abhaken');
+  haken.setAttribute('aria-label', a.name + (einkaufBei ? ' in den Wagen' : ' abhaken'));
 
   // Antippen des Namens öffnet das Bearbeiten
   const inhalt = element('button', '', 'artikel');
   inhalt.type = 'button';
-  inhalt.append(element('span', a.name), element('small', mengenText(a)));
+  inhalt.append(element('span', a.name), element('small',
+    [a.wagen_geschaeft_id && 'im Wagen', mengenText(a)].filter(Boolean).join(' · ')));
   inhalt.onclick = () => (einkaufBei ? haken.click() : oeffne(a));
 
   const weg = element('button', '✕', 'leise');
@@ -229,6 +263,7 @@ $('neu').onsubmit = async (ev) => {
     geschaeft_id: $('geschaeft').value || null,
     kategorie_id: $('kategorie').value || null,
     erledigt_am: null,
+    wagen_geschaeft_id: null,
   };
   // Bekannten Artikel wiederverwenden statt doppelt anlegen
   const da = artikel.find((a) => gleich(a.name, name));
