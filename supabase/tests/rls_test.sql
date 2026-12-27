@@ -24,6 +24,7 @@ do $$
 declare n int;
 begin
   assert (select count(*) from public.artikel) = 0, 'Fremder sieht Artikel';
+  assert (select count(*) from public.produkte) = 0, 'Fremder sieht Artikelstamm';
   assert (select count(*) from public.haushalte) = 0, 'Fremder sieht Haushalte';
   assert (select count(*) from public.mitglieder) = 0, 'Fremder sieht Mitglieder';
   update public.artikel set name = 'x';

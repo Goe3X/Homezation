@@ -10,6 +10,8 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Menge mit Einheit (Stk, Pkg, g, kg, ml, l)
 - Gruppierung nach Geschäft und Kategorie
 - "Zuletzt gekauft" zum erneuten Hinzufügen
+- Artikel bearbeiten (Namen antippen)
+- Artikelstamm: Einheit, Kategorie, Geschäft und Packungsgröße je Artikel
 
 ## Aufbau
 

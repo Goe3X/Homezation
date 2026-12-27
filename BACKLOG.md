@@ -7,8 +7,6 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | ID | Typ | Beschreibung | Prio | Status |
 |----|-----|--------------|------|--------|
 | 1 | Test | Live-Sync mit zwei Geräten prüfen | 1 | offen |
-| 2 | Feature | Artikelstamm: Einheit, Kategorie, Geschäft und Packungsgröße je Artikel merken | 1 | offen |
-| 3 | Feature | Artikel auf der Liste bearbeiten | 1 | offen |
 | 4 | Feature | Aufgaben (abwechselnd, übernehmbar) mit Navigation | 2 | offen |
 | 5 | Feature | Offline-Betrieb und App-Icon (PWA) | 2 | offen |
 | 6 | Feature | Ausgaben mit Monatsübersicht, Summe nach dem Einkauf erfassen | 2 | offen |
@@ -27,3 +25,5 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | - | Login und Einkaufsliste mit Live-Sync |
 | - | Code in Module aufgeteilt |
 | - | Menge mit Einheit |
+| - | Artikelstamm mit Packungsgröße |
+| - | Artikel auf der Liste bearbeiten |

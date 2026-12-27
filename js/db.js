@@ -25,7 +25,7 @@ export async function haushaltVon(userId) {
 export const artikel = {
   alle: () => frage(client.from('artikel').select('*').order('erstellt_am')),
   neu: (werte) => frage(client.from('artikel').insert(werte)),
-  aendern: (id, werte) => frage(client.from('artikel').update(werte).eq('id', id)),
+  aendern: (id, werte) => frage(client.from('artikel').update(werte).eq('id', id).select().single()),
   loeschen: (id) => frage(client.from('artikel').delete().eq('id', id)),
   // Gibt eine Funktion zurück, die das Abo wieder beendet
   beobachten(fn) {
@@ -34,6 +34,12 @@ export const artikel = {
       .subscribe();
     return () => client.removeChannel(kanal);
   },
+};
+
+// Artikelstamm, wird von der Datenbank beim Speichern eines Artikels gefüllt
+export const produkte = {
+  alle: () => frage(client.from('produkte').select('*').order('name')),
+  aendern: (id, werte) => frage(client.from('produkte').update(werte).eq('id', id)),
 };
 
 // Geschäfte und Kategorien sind gleich aufgebaut

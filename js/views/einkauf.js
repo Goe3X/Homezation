@@ -3,7 +3,8 @@ import * as db from '../db.js';
 import { $, element, melde, versuche } from '../ui.js';
 
 let haushaltId = null;
-let artikel = [], geschaefte = [], kategorien = [];
+let artikel = [], produkte = [], geschaefte = [], kategorien = [];
+let bearbeitet = null; // Artikel im Bearbeiten-Dialog
 let abmelden = null;
 
 export async function starte(id) {
@@ -17,13 +18,15 @@ export function beende() {
   abmelden = haushaltId = null;
   $('liste').replaceChildren();
   $('chips').replaceChildren();
+  $('bearbeiten').close();
 }
 
 export async function laden() {
   if (!haushaltId) return;
-  [artikel, geschaefte, kategorien] = await Promise.all([
-    db.artikel.alle(), db.geschaefte.alle(), db.kategorien.alle(),
+  [artikel, produkte, geschaefte, kategorien] = await Promise.all([
+    db.artikel.alle(), db.produkte.alle(), db.geschaefte.alle(), db.kategorien.alle(),
   ]);
+  $('vorschlaege').replaceChildren(...produkte.map((p) => new Option(p.name)));
   zeichneAuswahl($('geschaeft'), geschaefte, 'Geschäft');
   zeichneAuswahl($('kategorie'), kategorien, 'Kategorie');
   zeichneListe();
@@ -50,6 +53,16 @@ function mengenText(a) {
   if (a.anzahl == null) return a.menge ?? '';
   return `${Number(a.anzahl).toLocaleString('de-AT')} ${a.einheit ?? ''}`.trim();
 }
+
+// Liest ein Zahlenfeld: null = leer, undefined = ungültig
+function zahl(id) {
+  const text = $(id).value.trim().replace(',', '.');
+  if (!text) return null;
+  const n = Number(text);
+  return n > 0 && n < 1000000 ? n : undefined;
+}
+
+const gleich = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 function zeichneListe() {
   const offen = artikel.filter((a) => !a.erledigt_am);
@@ -83,7 +96,14 @@ function zeile(a) {
   const haken = element('input');
   haken.type = 'checkbox';
   haken.onchange = () => aendere(a.id, { erledigt_am: new Date().toISOString() });
-  label.append(haken, element('span', a.name), element('small', mengenText(a)));
+  label.append(haken);
+  haken.setAttribute('aria-label', a.name + ' abhaken');
+
+  // Antippen des Namens öffnet das Bearbeiten
+  const inhalt = element('button', '', 'artikel');
+  inhalt.type = 'button';
+  inhalt.append(element('span', a.name), element('small', mengenText(a)));
+  inhalt.onclick = () => oeffne(a);
 
   const weg = element('button', '✕', 'leise');
   weg.type = 'button';
@@ -95,9 +115,68 @@ function zeile(a) {
       await laden();
     });
   };
-  div.append(label, weg);
+  div.append(label, inhalt, weg);
   return div;
 }
+
+function oeffne(a) {
+  bearbeitet = a;
+  const p = produkte.find((x) => x.id === a.produkt_id);
+  const auswahl = (id, eintraege, wert) => {
+    $(id).replaceChildren(new Option('egal', ''), ...eintraege.map((e) => new Option(e.name, e.id)));
+    $(id).value = wert ?? '';
+  };
+  auswahl('b-geschaeft', geschaefte, a.geschaeft_id);
+  auswahl('b-kategorie', kategorien, a.kategorie_id);
+  $('b-name').value = a.name;
+  $('b-anzahl').value = a.anzahl == null ? '' : String(a.anzahl).replace('.', ',');
+  $('b-einheit').value = a.einheit ?? p?.einheit ?? 'Stk';
+  $('b-packung').value = p?.packung_anzahl == null ? '' : String(p.packung_anzahl).replace('.', ',');
+  $('b-packung-einheit').value = p?.packung_einheit ?? 'g';
+  melde('');
+  $('bearbeiten').showModal();
+}
+
+$('b-abbrechen').onclick = () => $('bearbeiten').close();
+
+$('aendern').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const name = $('b-name').value.trim();
+  const anzahl = zahl('b-anzahl');
+  const packung = zahl('b-packung');
+  // alert statt Meldung, weil der Dialog die Seite verdeckt
+  if (!name) return;
+  if (anzahl === undefined || packung === undefined) return alert('Bitte eine Zahl eingeben.');
+  if (artikel.some((a) => a.id !== bearbeitet.id && gleich(a.name, name))) {
+    return alert(`"${name}" gibt es schon.`);
+  }
+  const ok = await versuche(async () => {
+    const neu = await db.artikel.aendern(bearbeitet.id, {
+      name,
+      anzahl,
+      einheit: anzahl ? $('b-einheit').value : null,
+      menge: null,
+      geschaeft_id: $('b-geschaeft').value || null,
+      kategorie_id: $('b-kategorie').value || null,
+    });
+    await db.produkte.aendern(neu.produkt_id, {
+      packung_anzahl: packung,
+      packung_einheit: packung ? $('b-packung-einheit').value : null,
+    });
+    await laden();
+  });
+  if (ok) $('bearbeiten').close();
+  else alert($('meldung').textContent);
+};
+
+// Bekannten Artikel erkannt: Einheit, Geschäft und Kategorie vorausfüllen
+$('name').oninput = () => {
+  const p = produkte.find((x) => gleich(x.name, $('name').value.trim()));
+  if (!p) return;
+  $('einheit').value = p.einheit ?? 'Stk';
+  $('geschaeft').value = p.geschaeft_id ?? '';
+  $('kategorie').value = p.kategorie_id ?? '';
+};
 
 function aendere(id, werte) {
   return versuche(async () => {
@@ -110,9 +189,8 @@ $('neu').onsubmit = async (ev) => {
   ev.preventDefault();
   const name = $('name').value.trim();
   if (!name) return;
-  const eingabe = $('anzahl').value.trim().replace(',', '.');
-  const anzahl = eingabe ? Number(eingabe) : null;
-  if (eingabe && !(anzahl > 0 && anzahl < 1000000)) return melde('Bitte als Menge eine Zahl eingeben.');
+  const anzahl = zahl('anzahl');
+  if (anzahl === undefined) return melde('Bitte als Menge eine Zahl eingeben.');
 
   const werte = {
     anzahl,
@@ -123,7 +201,7 @@ $('neu').onsubmit = async (ev) => {
     erledigt_am: null,
   };
   // Bekannten Artikel wiederverwenden statt doppelt anlegen
-  const da = artikel.find((a) => a.name.toLowerCase() === name.toLowerCase());
+  const da = artikel.find((a) => gleich(a.name, name));
   const ok = await versuche(async () => {
     if (da) {
       werte.geschaeft_id ??= da.geschaeft_id;
