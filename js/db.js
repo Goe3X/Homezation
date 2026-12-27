@@ -13,8 +13,9 @@ async function frage(anfrage) {
 export const auth = {
   anmelden: (email, password) => frage(client.auth.signInWithPassword({ email, password })),
   abmelden: () => client.auth.signOut(),
+  passwortAendern: (password) => frage(client.auth.updateUser({ password })),
   // setTimeout: im Auth-Callback selbst dürfen keine Abfragen laufen
-  beiWechsel: (fn) => client.auth.onAuthStateChange((_e, session) => setTimeout(() => fn(session), 0)),
+  beiWechsel: (fn) => client.auth.onAuthStateChange((ereignis, session) => setTimeout(() => fn(session, ereignis), 0)),
 };
 
 export async function haushaltVon(userId) {

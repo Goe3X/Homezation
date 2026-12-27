@@ -12,6 +12,7 @@
 
     <form id="login" hidden>
       <h1>Homezation</h1>
+      <p id="login-hinweis" role="alert"></p>
       <input id="email" type="email" placeholder="E-Mail" autocomplete="username" required>
       <input id="passwort" type="password" placeholder="Passwort" autocomplete="current-password" required>
       <button>Anmelden</button>
@@ -48,6 +49,17 @@
         <div id="chips"></div>
       </div>
     </section>
+
+    <dialog id="passwort-dialog">
+      <form id="passwort-neu">
+        <h2>Neues Passwort</h2>
+        <label class="breit">Passwort (mind. 8 Zeichen)
+          <input id="neues-passwort" type="password" autocomplete="new-password" minlength="8" required>
+        </label>
+        <p id="passwort-fehler" class="breit" role="alert"></p>
+        <button class="breit">Speichern</button>
+      </form>
+    </dialog>
 
     <dialog id="bearbeiten">
       <form id="aendern">

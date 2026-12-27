@@ -129,16 +129,11 @@ function zeile(a) {
   label.append(haken);
   haken.setAttribute('aria-label', a.name + ' abhaken');
 
-  // Antippen des Namens öffnet ebenfalls das Bearbeiten
+  // Antippen des Namens öffnet das Bearbeiten
   const inhalt = element('button', '', 'artikel');
   inhalt.type = 'button';
   inhalt.append(element('span', a.name), element('small', mengenText(a)));
   inhalt.onclick = () => (einkaufBei ? haken.click() : oeffne(a));
-
-  const stift = element('button', '✎', 'leise');
-  stift.type = 'button';
-  stift.setAttribute('aria-label', a.name + ' bearbeiten');
-  stift.onclick = () => oeffne(a);
 
   const weg = element('button', '✕', 'leise');
   weg.type = 'button';
@@ -150,7 +145,7 @@ function zeile(a) {
       await laden();
     });
   };
-  div.append(label, inhalt, stift, weg);
+  div.append(label, inhalt, weg);
   return div;
 }
 
