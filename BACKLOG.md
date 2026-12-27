@@ -17,7 +17,7 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | 9 | Feature | Essensplan mit Vorschlägen aus den Vorräten, Fehlendes kommt auf die Liste (braucht 11 und 12) | 3 | offen |
 | 10 | Feature | Hilfeseite in der App für das Nicht-Offensichtliche | 3 | offen |
 | 11 | Feature | Vorratskammer mit genauen Mengen: Einkauf bucht zu, Kochen bucht ab (baut auf 2 auf) | 2 | offen |
-| 12 | Feature | Rezepte mit Zutaten und Mengen | 2 | offen |
+| 12 | Feature | Eigene Rezepte mit Zutaten und Mengen, Grundlage für die Vorschläge | 2 | offen |
 
 ## Erledigt
 
