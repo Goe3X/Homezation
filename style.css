@@ -38,3 +38,8 @@ dialog h2 { margin-top: 0; }
 #wagen h2 { margin-top: .75rem; }
 #wagen .zeile .artikel { opacity: .7; }
 #bezahlt { width: 100%; margin-top: .75rem; }
+#doppelt-form { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+#doppelt-form h2, #doppelt-form .breit { grid-column: 1 / -1; }
+#doppelt-form p { margin: 0; }
+#doppelt-form label { display: grid; gap: .25rem; }
+button:disabled { opacity: .45; }

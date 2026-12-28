@@ -1,6 +1,7 @@
 // Ansicht "Einkaufsliste"
 import * as db from '../db.js';
 import { $, element, melde, versuche } from '../ui.js';
+import { ergaenze, addiere } from '../mengen.js';
 
 let haushaltId = null;
 let artikel = [], produkte = [], geschaefte = [], kategorien = [];
@@ -25,6 +26,7 @@ export function beende() {
   $('chips').replaceChildren();
   $('wagen').hidden = true;
   $('bearbeiten').close();
+  $('doppelt').close();
 }
 
 export async function laden() {
@@ -267,20 +269,102 @@ $('neu').onsubmit = async (ev) => {
   };
   // Bekannten Artikel wiederverwenden statt doppelt anlegen
   const da = artikel.find((a) => gleich(a.name, name));
+  if (da) {
+    werte.geschaeft_id ??= da.geschaeft_id;
+    werte.kategorie_id ??= da.kategorie_id;
+    // Steht er noch auf der Liste, erst nachfragen
+    if (!da.erledigt_am) return frageDoppelt(da, werte);
+  }
+  await speichere(da, name, werte);
+};
+
+async function speichere(da, name, werte, packung) {
   const ok = await versuche(async () => {
     if (da) {
-      werte.geschaeft_id ??= da.geschaeft_id;
-      werte.kategorie_id ??= da.kategorie_id;
-      await db.artikel.aendern(da.id, werte);
+      const neu = await db.artikel.aendern(da.id, werte);
+      if (packung) {
+        await db.produkte.aendern(neu.produkt_id,
+          { packung_anzahl: packung.anzahl, packung_einheit: packung.einheit });
+      }
     } else {
       await db.artikel.neu({ ...werte, name, haushalt_id: haushaltId });
     }
     await laden();
   });
-  if (!ok) return;
+  if (!ok) return false;
   $('name').value = $('anzahl').value = '';
   $('einheit').value = 'Stk';
   $('name').focus();
+  return true;
+}
+
+// Nachfrage, wenn der Artikel schon auf der Liste steht: hinzufügen oder ersetzen
+let doppelt = null;
+
+function frageDoppelt(da, werte) {
+  const p = produkte.find((x) => x.id === da.produkt_id);
+  let alt = { anzahl: da.anzahl == null ? null : Number(da.anzahl), einheit: da.einheit };
+  let neu = { anzahl: werte.anzahl, einheit: werte.einheit };
+  [alt, neu] = [ergaenze(alt, neu), ergaenze(neu, alt)];
+  doppelt = {
+    da, werte, alt, neu,
+    packung: p?.packung_anzahl ? { anzahl: Number(p.packung_anzahl), einheit: p.packung_einheit } : null,
+  };
+  const einheiten = [...new Set([alt, neu].filter((m) => m.anzahl != null).map((m) => m.einheit))];
+  $('d-text').textContent = `"${da.name}" steht schon ${da.wagen_geschaeft_id ? 'im Einkaufswagen' : 'auf der Liste'}.`;
+  $('d-alt').textContent = mengenText(da) || 'ohne Menge';
+  $('d-neu').textContent = mengenText(werte) || 'ohne Menge';
+  $('d-einheit').replaceChildren(...einheiten.map((e) => new Option(e)));
+  $('d-einheit-feld').hidden = einheiten.length < 2;
+  $('d-wert').value = '';
+  melde('');
+  rechne();
+  $('doppelt').showModal();
+}
+
+// Berechnet die Summe und blendet die Nachfrage ein, wenn Umrechnen allein nicht reicht
+function rechne() {
+  const { alt, neu } = doppelt;
+  const ziel = $('d-einheit').value || 'Stk';
+  let summe = addiere(alt, neu, ziel, doppelt.packung);
+  let frage = '', packung = null;
+  if (summe == null) {
+    const eingabe = zahl('d-wert');
+    const andere = [alt, neu].find((m) => m.anzahl != null && m.einheit !== ziel)?.einheit;
+    const mitPackung = !doppelt.packung && andere && (ziel === 'Pkg') !== (andere === 'Pkg')
+      && alt.anzahl != null && neu.anzahl != null;
+    if (mitPackung) {
+      const inhalt = ziel === 'Pkg' ? andere : ziel;
+      frage = `Wie viel ${inhalt} hat eine Packung?`;
+      if (eingabe) {
+        packung = { anzahl: eingabe, einheit: inhalt };
+        summe = addiere(alt, neu, ziel, packung);
+      }
+    } else {
+      frage = `Lässt sich nicht umrechnen. Gesamtmenge in ${ziel}:`;
+      summe = eingabe || null;
+    }
+  }
+  $('d-frage-feld').hidden = !frage;
+  $('d-frage').textContent = frage;
+  $('d-summe').textContent = summe == null ? '' : `Zusammen: ${mengenText({ anzahl: summe, einheit: ziel })}`;
+  $('d-plus').disabled = summe == null;
+  doppelt.ergebnis = { anzahl: summe, einheit: ziel, packung };
+}
+
+$('d-einheit').onchange = () => { $('d-wert').value = ''; rechne(); };
+$('d-wert').oninput = rechne;
+$('d-abbrechen').onclick = () => $('doppelt').close();
+
+async function uebernehmen(werte, packung) {
+  if (await speichere(doppelt.da, doppelt.da.name, werte, packung)) $('doppelt').close();
+  else alert($('meldung').textContent);
+}
+$('d-ersetzen').onclick = () => uebernehmen(doppelt.werte);
+$('doppelt-form').onsubmit = (ev) => {
+  ev.preventDefault();
+  const { anzahl, einheit, packung } = doppelt.ergebnis;
+  if (anzahl != null) uebernehmen({ ...doppelt.werte, anzahl, einheit }, packung);
 };
 
 async function neuerEintrag(select, tabelle, titel) {

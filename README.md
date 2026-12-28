@@ -8,6 +8,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Anmeldung mit E-Mail und Passwort
 - Gemeinsame Einkaufsliste mit Live-Sync
 - Menge mit Einheit (Stk, Pkg, g, kg, ml, l)
+- Nachfrage bei doppelten Artikeln: Mengen addieren (mit Umrechnung) oder ersetzen
 - Gruppierung nach Geschäft und Kategorie
 - "Zuletzt gekauft" zum erneuten Hinzufügen
 - Artikel bearbeiten (Namen antippen)
@@ -26,6 +27,7 @@ js/app.js             Start, verbindet Anmeldung und Ansichten
 js/auth.js            Anmelden und Abmelden
 js/db.js              alle Zugriffe auf Supabase
 js/ui.js              Helfer für die Oberfläche
+js/mengen.js          Umrechnen und Addieren von Mengen
 js/views/einkauf.js   Ansicht Einkaufsliste
 supabase/             Migrationen, Setup und RLS-Test
 ```

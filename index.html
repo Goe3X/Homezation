@@ -67,6 +67,21 @@
       </form>
     </dialog>
 
+    <dialog id="doppelt">
+      <form id="doppelt-form">
+        <h2>Schon vorhanden</h2>
+        <p id="d-text" class="breit"></p>
+        <p>Bisher: <strong id="d-alt"></strong></p>
+        <p>Neu: <strong id="d-neu"></strong></p>
+        <label id="d-einheit-feld" class="breit">Welche Einheit? <select id="d-einheit"></select></label>
+        <label id="d-frage-feld" class="breit"><span id="d-frage"></span> <input id="d-wert" inputmode="decimal" autocomplete="off"></label>
+        <p id="d-summe" class="breit" aria-live="polite"></p>
+        <button class="breit" id="d-plus">Hinzufügen</button>
+        <button type="button" id="d-ersetzen">Ersetzen</button>
+        <button type="button" id="d-abbrechen" class="leise">Abbrechen</button>
+      </form>
+    </dialog>
+
     <dialog id="bearbeiten">
       <form id="aendern">
         <h2>Artikel bearbeiten</h2>
