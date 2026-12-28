@@ -8,7 +8,7 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 |----|-----|--------------|------|--------|
 | 1 | Test | Live-Sync mit zwei Geräten prüfen | 1 | offen |
 | 4 | Feature | Aufgaben (abwechselnd, übernehmbar) mit Navigation | 2 | offen |
-| 5 | Feature | Offline-Betrieb und App-Icon (PWA) | 2 | offen |
+| 5 | Feature | Offline-Betrieb | 2 | offen |
 | 6 | Feature | Ausgaben mit Monatsübersicht, Summe nach dem Einkauf erfassen | 2 | offen |
 | 7 | Verbesserung | Reihenfolge der Kategorien je Geschäft | 3 | offen |
 | 8 | Verbesserung | Geschäfte und Kategorien umbenennen und löschen | 3 | offen |
@@ -33,3 +33,4 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | - | Vorratskammer mit genauen Mengen, Einkauf bucht zu |
 | - | Nachfrage bei Artikeln, die noch im Vorrat sind |
 | - | Versionsnummer in der App |
+| - | App-Icon für den Home-Bildschirm |

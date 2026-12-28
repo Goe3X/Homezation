@@ -6,6 +6,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 ## Funktionen
 
 - Anmeldung mit E-Mail und Passwort
+- Als App mit eigenem Icon zum Home-Bildschirm hinzufügbar
 - Gemeinsame Einkaufsliste mit Live-Sync
 - Menge mit Einheit (Stk, Pkg, g, kg, ml, l)
 - Nachfrage bei doppelten Artikeln: Mengen addieren (mit Umrechnung) oder ersetzen; bei anderem Geschäft wird gefragt
@@ -25,6 +26,8 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 index.html            Oberfläche
 style.css             Gestaltung
 config.js             Supabase-URL und Publishable Key
+manifest.webmanifest  Name und Icon für den Home-Bildschirm
+icons/                App-Icon
 js/app.js             Start, verbindet Anmeldung und Ansichten
 js/auth.js            Anmelden und Abmelden
 js/db.js              alle Zugriffe auf Supabase
