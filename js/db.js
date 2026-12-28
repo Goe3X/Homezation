@@ -23,6 +23,14 @@ export async function haushaltVon(userId) {
   return mitglied?.haushalt_id ?? null;
 }
 
+// Meldet Änderungen an einer Tabelle. Gibt eine Funktion zurück, die das Abo beendet.
+function beobachte(tabelle, fn) {
+  const kanal = client.channel(tabelle)
+    .on('postgres_changes', { event: '*', schema: 'public', table: tabelle }, fn)
+    .subscribe();
+  return () => client.removeChannel(kanal);
+}
+
 export const artikel = {
   alle: () => frage(client.from('artikel').select('*').order('erstellt_am')),
   neu: (werte) => frage(client.from('artikel').insert(werte)),
@@ -31,18 +39,21 @@ export const artikel = {
   bezahlen: (ids) => frage(client.from('artikel')
     .update({ erledigt_am: new Date().toISOString(), wagen_geschaeft_id: null }).in('id', ids)),
   loeschen: (id) => frage(client.from('artikel').delete().eq('id', id)),
-  // Gibt eine Funktion zurück, die das Abo wieder beendet
-  beobachten(fn) {
-    const kanal = client.channel('artikel')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'artikel' }, fn)
-      .subscribe();
-    return () => client.removeChannel(kanal);
-  },
+  beobachten: (fn) => beobachte('artikel', fn),
+};
+
+export const vorrat = {
+  alle: () => frage(client.from('vorrat').select('*')),
+  neu: (werte) => frage(client.from('vorrat').insert(werte)),
+  aendern: (id, werte) => frage(client.from('vorrat').update(werte).eq('id', id)),
+  loeschen: (id) => frage(client.from('vorrat').delete().eq('id', id)),
+  beobachten: (fn) => beobachte('vorrat', fn),
 };
 
 // Artikelstamm, wird von der Datenbank beim Speichern eines Artikels gefüllt
 export const produkte = {
   alle: () => frage(client.from('produkte').select('*').order('name')),
+  neu: (werte) => frage(client.from('produkte').insert(werte).select().single()),
   aendern: (id, werte) => frage(client.from('produkte').update(werte).eq('id', id)),
 };
 

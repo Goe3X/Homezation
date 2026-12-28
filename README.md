@@ -1,6 +1,6 @@
 # Homezation
 
-Gemeinsame Haushalts-App: Einkaufsliste, später Aufgaben und Ausgaben.
+Gemeinsame Haushalts-App: Einkaufsliste und Vorratskammer, später Aufgaben und Ausgaben.
 Statische Web-App auf GitHub Pages, Daten in Supabase.
 
 ## Funktionen
@@ -15,6 +15,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Neues Passwort setzen über den Link aus der Zurücksetzen-E-Mail
 - Einkaufsmodus: Artikel eines Geschäfts samt "Egal wo" abhaken
 - Einkaufswagen je Geschäft: Abgehaktes bleibt dort bis "Bezahlt"
+- Vorratskammer: Gekauftes wird zugebucht, Bestand von Hand korrigierbar
 - Artikelstamm: Einheit, Kategorie, Geschäft und Packungsgröße je Artikel
 
 ## Aufbau
@@ -29,6 +30,7 @@ js/db.js              alle Zugriffe auf Supabase
 js/ui.js              Helfer für die Oberfläche
 js/mengen.js          Umrechnen und Addieren von Mengen
 js/views/einkauf.js   Ansicht Einkaufsliste
+js/views/vorrat.js    Ansicht Vorratskammer
 supabase/             Migrationen, Setup und RLS-Test
 ```
 
@@ -40,7 +42,7 @@ eigene Datei in `js/views/`.
 1. Supabase-Projekt in einer EU-Region anlegen.
 2. Unter Authentication die Registrierung ausschalten und die Benutzer anlegen.
 3. Die Dateien in `supabase/migrations/` der Reihe nach im SQL Editor ausführen.
-4. `supabase/tests/rls_test.sql` ausführen. Ohne Fehlermeldung ist der Test bestanden.
+4. `supabase/tests/rls_test.sql` und `vorrat_test.sql` ausführen. Ohne Fehlermeldung ist der Test bestanden.
 5. `supabase/setup_haushalt.sql` mit den eigenen Adressen ausführen.
 6. URL und Publishable Key in `config.js` eintragen.
 7. GitHub Pages aktivieren: Branch `main`, Ordner `/ (root)`.

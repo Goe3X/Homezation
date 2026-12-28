@@ -12,10 +12,9 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | 6 | Feature | Ausgaben mit Monatsübersicht, Summe nach dem Einkauf erfassen | 2 | offen |
 | 7 | Verbesserung | Reihenfolge der Kategorien je Geschäft | 3 | offen |
 | 8 | Verbesserung | Geschäfte und Kategorien umbenennen und löschen | 3 | offen |
-| 9 | Feature | Essensplan mit Vorschlägen aus den Vorräten, Fehlendes kommt auf die Liste (braucht 11 und 12) | 3 | offen |
+| 9 | Feature | Essensplan mit Vorschlägen aus den Vorräten, Fehlendes kommt auf die Liste (braucht 12) | 3 | offen |
 | 10 | Feature | Hilfeseite in der App für das Nicht-Offensichtliche | 3 | offen |
-| 11 | Feature | Vorratskammer mit genauen Mengen: Einkauf bucht zu, Kochen bucht ab (baut auf 2 auf) | 2 | offen |
-| 12 | Feature | Eigene Rezepte mit Zutaten und Mengen, Grundlage für die Vorschläge | 2 | offen |
+| 12 | Feature | Eigene Rezepte mit Zutaten und Mengen, Grundlage für die Vorschläge; Kochen bucht aus dem Vorrat ab | 2 | offen |
 
 ## Erledigt
 
@@ -31,3 +30,4 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | - | Einkaufsmodus je Geschäft |
 | - | Einkaufswagen mit "Bezahlt" |
 | - | Doppelte Artikel: hinzufügen oder ersetzen, mit Umrechnung |
+| - | Vorratskammer mit genauen Mengen, Einkauf bucht zu |

@@ -1,6 +1,6 @@
 // Ansicht "Einkaufsliste"
 import * as db from '../db.js';
-import { $, element, melde, versuche } from '../ui.js';
+import { $, element, melde, versuche, zahl } from '../ui.js';
 import { ergaenze, addiere } from '../mengen.js';
 
 let haushaltId = null;
@@ -78,14 +78,6 @@ function gruppiere(zeilen, feld, gruppen, ohne) {
 function mengenText(a) {
   if (a.anzahl == null) return a.menge ?? '';
   return `${Number(a.anzahl).toLocaleString('de-AT')} ${a.einheit ?? ''}`.trim();
-}
-
-// Liest ein Zahlenfeld: null = leer, undefined = ungültig
-function zahl(id) {
-  const text = $(id).value.trim().replace(',', '.');
-  if (!text) return null;
-  const n = Number(text);
-  return n > 0 && n < 1000000 ? n : undefined;
 }
 
 const gleich = (a, b) => a.toLowerCase() === b.toLowerCase();

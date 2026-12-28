@@ -13,6 +13,14 @@ export function melde(text) {
   $('meldung').hidden = !text;
 }
 
+// Liest ein Zahlenfeld: null = leer, undefined = ungültig
+export function zahl(id) {
+  const text = $(id).value.trim().replace(',', '.');
+  if (!text) return null;
+  const n = Number(text);
+  return n > 0 && n < 1000000 ? n : undefined;
+}
+
 // Führt eine Aktion aus und zeigt Fehler an. Gibt false zurück, wenn sie misslingt.
 export async function versuche(aktion) {
   try {

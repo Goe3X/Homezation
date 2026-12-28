@@ -34,3 +34,20 @@ export function addiere(alt, neu, ziel, packung) {
   if (ziel === 'Pkg') return Math.ceil(summe - 0.001);
   return Math.max(Math.round(summe * 100) / 100, 0.01);
 }
+
+// Grundeinheit für den Vorrat: kg wird g, l wird ml, Packungen mit bekanntem Inhalt werden aufgelöst
+export function basis(anzahl, einheit, packung) {
+  if (einheit === 'Pkg' && packung?.anzahl) {
+    return basis(anzahl * packung.anzahl, packung.einheit);
+  }
+  const ziel = { kg: 'g', l: 'ml' }[einheit] ?? einheit;
+  return { anzahl: Math.max(Math.round(umrechnen(anzahl, einheit, ziel) * 100) / 100, 0.01), einheit: ziel };
+}
+
+// Für die Anzeige: ab 1000 g bzw. ml in kg bzw. l
+export function anzeige({ anzahl, einheit }) {
+  const gross = { g: 'kg', ml: 'l' }[einheit];
+  return gross && anzahl >= 1000
+    ? { anzahl: Number(anzahl) / 1000, einheit: gross }
+    : { anzahl: Number(anzahl), einheit };
+}

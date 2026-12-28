@@ -43,3 +43,9 @@ dialog h2 { margin-top: 0; }
 #doppelt-form p { margin: 0; }
 #doppelt-form label { display: grid; gap: .25rem; }
 button:disabled { opacity: .45; }
+#reiter { display: flex; gap: .5rem; margin-bottom: 1rem; }
+#reiter button { flex: 1; background: none; color: inherit; border-color: var(--linie); }
+#reiter button[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+.erfassen { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.erfassen .breit { grid-column: 1 / -1; }
+.erfassen h2 { margin: 0; }
