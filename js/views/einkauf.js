@@ -235,14 +235,18 @@ $('aendern').onsubmit = async (ev) => {
   else alert($('meldung').textContent);
 };
 
-// Bekannten Artikel erkannt: Einheit, Geschäft und Kategorie vorausfüllen
+// Bekannten Artikel erkannt: Einheit, Geschäft und Kategorie vorausfüllen,
+// aber nichts überschreiben, was für diese Eingabe selbst gewählt wurde
+const selbstGewaehlt = new Set();
 $('name').oninput = () => {
   const p = produkte.find((x) => gleich(x.name, $('name').value.trim()));
   if (!p) return;
-  $('einheit').value = p.einheit ?? 'Stk';
-  $('geschaeft').value = p.geschaeft_id ?? '';
-  $('kategorie').value = p.kategorie_id ?? '';
+  const vorschlag = (id, wert) => { if (!selbstGewaehlt.has(id)) $(id).value = wert; };
+  vorschlag('einheit', p.einheit ?? 'Stk');
+  vorschlag('geschaeft', p.geschaeft_id ?? '');
+  vorschlag('kategorie', p.kategorie_id ?? '');
 };
+$('einheit').onchange = () => selbstGewaehlt.add('einheit');
 
 function aendere(id, werte) {
   return versuche(async () => {
@@ -294,6 +298,7 @@ async function speichere(da, name, werte, packung) {
   if (!ok) return false;
   $('name').value = $('anzahl').value = '';
   $('einheit').value = 'Stk';
+  selbstGewaehlt.clear();
   $('name').focus();
   return true;
 }
@@ -317,6 +322,11 @@ function frageDoppelt(da, werte) {
   $('d-einheit').replaceChildren(...einheiten.map((e) => new Option(e)));
   $('d-einheit-feld').hidden = einheiten.length < 2;
   $('d-wert').value = '';
+  // Anderes Geschäft eingegeben: nachfragen, vorausgewählt bleibt das bisherige
+  const ids = [...new Set([da.geschaeft_id, werte.geschaeft_id])];
+  $('d-geschaeft').replaceChildren(...ids.map((id) =>
+    new Option(geschaefte.find((g) => g.id === id)?.name ?? 'Egal wo', id ?? '')));
+  $('d-geschaeft-feld').hidden = ids.length < 2;
   melde('');
   rechne();
   $('doppelt').showModal();
@@ -364,7 +374,9 @@ $('d-ersetzen').onclick = () => uebernehmen(doppelt.werte);
 $('doppelt-form').onsubmit = (ev) => {
   ev.preventDefault();
   const { anzahl, einheit, packung } = doppelt.ergebnis;
-  if (anzahl != null) uebernehmen({ ...doppelt.werte, anzahl, einheit }, packung);
+  if (anzahl == null) return;
+  const geschaeft_id = $('d-geschaeft').value || null;
+  uebernehmen({ ...doppelt.werte, anzahl, einheit, geschaeft_id }, packung);
 };
 
 async function neuerEintrag(select, tabelle, titel) {
@@ -378,5 +390,11 @@ async function neuerEintrag(select, tabelle, titel) {
     select.value = eintrag.id;
   });
 }
-$('geschaeft').onchange = () => neuerEintrag($('geschaeft'), db.geschaefte, 'Name des Geschäfts');
-$('kategorie').onchange = () => neuerEintrag($('kategorie'), db.kategorien, 'Name der Kategorie');
+$('geschaeft').onchange = () => {
+  selbstGewaehlt.add('geschaeft');
+  neuerEintrag($('geschaeft'), db.geschaefte, 'Name des Geschäfts');
+};
+$('kategorie').onchange = () => {
+  selbstGewaehlt.add('kategorie');
+  neuerEintrag($('kategorie'), db.kategorien, 'Name der Kategorie');
+};

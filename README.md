@@ -8,7 +8,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Anmeldung mit E-Mail und Passwort
 - Gemeinsame Einkaufsliste mit Live-Sync
 - Menge mit Einheit (Stk, Pkg, g, kg, ml, l)
-- Nachfrage bei doppelten Artikeln: Mengen addieren (mit Umrechnung) oder ersetzen
+- Nachfrage bei doppelten Artikeln: Mengen addieren (mit Umrechnung) oder ersetzen; bei anderem Geschäft wird gefragt
 - Gruppierung nach Geschäft und Kategorie
 - "Zuletzt gekauft" zum erneuten Hinzufügen
 - Artikel bearbeiten (Namen antippen)
