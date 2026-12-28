@@ -1,7 +1,7 @@
 // Ansicht "Einkaufsliste"
 import * as db from '../db.js';
 import { $, element, melde, versuche, zahl } from '../ui.js';
-import { ergaenze, addiere } from '../mengen.js';
+import { ergaenze, addiere, anzeige } from '../mengen.js';
 
 let haushaltId = null;
 let artikel = [], produkte = [], geschaefte = [], kategorien = [];
@@ -115,7 +115,9 @@ function zeichneListe() {
   $('chips').replaceChildren(...gekauft.map((a) => {
     const chip = element('button', '+ ' + a.name);
     chip.type = 'button';
-    chip.onclick = () => aendere(a.id, { erledigt_am: null, wagen_geschaeft_id: null });
+    chip.onclick = async () => {
+      if (await trotzVorrat(a.name)) aendere(a.id, { erledigt_am: null, wagen_geschaeft_id: null });
+    };
     return chip;
   }));
 }
@@ -271,6 +273,7 @@ $('neu').onsubmit = async (ev) => {
     // Steht er noch auf der Liste, erst nachfragen
     if (!da.erledigt_am) return frageDoppelt(da, werte);
   }
+  if (!(await trotzVorrat(name))) return leereEingabe();
   await speichere(da, name, werte);
 };
 
@@ -287,12 +290,29 @@ async function speichere(da, name, werte, packung) {
     }
     await laden();
   });
-  if (!ok) return false;
+  if (ok) leereEingabe();
+  return ok;
+}
+
+function leereEingabe() {
   $('name').value = $('anzahl').value = '';
   $('einheit').value = 'Stk';
   selbstGewaehlt.clear();
   $('name').focus();
-  return true;
+}
+
+// Fragt nach, wenn der Artikel noch im Vorrat ist. false = nicht auf die Liste setzen.
+async function trotzVorrat(name) {
+  const p = produkte.find((x) => gleich(x.name, name));
+  if (!p) return true;
+  let bestand = [];
+  // frisch laden, der Vorrat kann sich inzwischen geändert haben
+  await versuche(async () => {
+    bestand = (await db.vorrat.alle()).filter((v) => v.produkt_id === p.id);
+  });
+  if (!bestand.length) return true;
+  const menge = bestand.map((v) => mengenText(anzeige(v))).join(' + ');
+  return confirm(`"${p.name}" ist noch im Vorrat: ${menge}.\n\nTrotzdem auf die Einkaufsliste setzen?`);
 }
 
 // Nachfrage, wenn der Artikel schon auf der Liste steht: hinzufügen oder ersetzen

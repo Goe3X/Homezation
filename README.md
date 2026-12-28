@@ -16,6 +16,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Einkaufsmodus: Artikel eines Geschäfts samt "Egal wo" abhaken
 - Einkaufswagen je Geschäft: Abgehaktes bleibt dort bis "Bezahlt"
 - Vorratskammer: Gekauftes wird zugebucht, Bestand von Hand korrigierbar
+- Nachfrage, wenn etwas auf die Liste soll, das noch im Vorrat ist
 - Artikelstamm: Einheit, Kategorie, Geschäft und Packungsgröße je Artikel
 
 ## Aufbau
