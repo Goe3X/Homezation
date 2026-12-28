@@ -49,3 +49,4 @@ button:disabled { opacity: .45; }
 .erfassen { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .erfassen .breit { grid-column: 1 / -1; }
 .erfassen h2 { margin: 0; }
+#version { margin-top: 2rem; text-align: center; font-size: .8rem; opacity: .55; }

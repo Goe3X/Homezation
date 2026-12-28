@@ -4,6 +4,9 @@ import { haushaltVon } from './db.js';
 import { $, melde, versuche } from './ui.js';
 import * as einkauf from './views/einkauf.js';
 import * as vorrat from './views/vorrat.js';
+import { VERSION, STAND } from './version.js';
+
+$('version').textContent = `Version ${VERSION} · ${STAND}`;
 
 // Reiter: jede Ansicht hat einen Knopf und einen Bereich
 const ansichten = {

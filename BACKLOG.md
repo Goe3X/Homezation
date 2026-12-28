@@ -32,3 +32,4 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | - | Doppelte Artikel: hinzufügen oder ersetzen, mit Umrechnung |
 | - | Vorratskammer mit genauen Mengen, Einkauf bucht zu |
 | - | Nachfrage bei Artikeln, die noch im Vorrat sind |
+| - | Versionsnummer in der App |

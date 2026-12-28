@@ -29,6 +29,7 @@ js/app.js             Start, verbindet Anmeldung und Ansichten
 js/auth.js            Anmelden und Abmelden
 js/db.js              alle Zugriffe auf Supabase
 js/ui.js              Helfer für die Oberfläche
+js/version.js         Versionsnummer, bei jeder Änderung erhöhen
 js/mengen.js          Umrechnen und Addieren von Mengen
 js/views/einkauf.js   Ansicht Einkaufsliste
 js/views/vorrat.js    Ansicht Vorratskammer
