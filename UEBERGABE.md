@@ -8,7 +8,7 @@ oder Namen aus den Daten hier eintragen.
 
 ## Stand (29.12.2026)
 
-- Version 0.9: Einkaufsliste, Vorratskammer, Rezepte
+- Version 0.10: Einkaufsliste, Vorratskammer, Rezepte
 - Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 006 eingespielt
 - Live: https://goe3x.github.io/Homezation/
 - Genutzt von zwei Personen in einem Haushalt ("Zuhause")
@@ -56,6 +56,8 @@ oder Namen aus den Daten hier eintragen.
 - "nach Geschmack" ist nicht vorausgewählt, ebenso was schon auf der Liste steht
 - Fleisch wird auf Wunsch durch vegetarischen Ersatz ersetzt (Hack, Filet, Chicken);
   Fisch bleibt. Lachspäckchen ohne Bacon
+- "Gekocht" zeigt vorher, was abgebucht wird (einzeln abwählbar); nur messbare
+  Mengen, höchstens bis null; EL, TL und Gewürze bleiben unverändert
 
 ## Offen
 

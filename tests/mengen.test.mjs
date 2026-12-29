@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { umrechnen, ergaenze, addiere, pruefe } from '../js/mengen.js';
+import { umrechnen, ergaenze, addiere, pruefe, abbuchung } from '../js/mengen.js';
 const m=(anzahl,einheit)=>({anzahl,einheit}), p={anzahl:500,einheit:'g'};
 assert.equal(addiere(m(1,'kg'),m(500,'g'),'kg'),1.5);
 assert.equal(addiere(m(1,'kg'),m(500,'g'),'g'),1500);
@@ -22,4 +22,11 @@ assert.equal(pruefe(z(200,'g'),[m(1,'Pkg')],p).status,'da');
 assert.equal(pruefe(z(2,'EL'),[m(1,'Stk')]).status,'da');
 assert.deepEqual(pruefe(z(2,'Stk','Zehen'),[]).kauf,m(null,null));
 assert.equal(pruefe(z(2,'Stk','Zehen'),[m(1,'Stk')]).status,'da');
+const v=(id,anzahl,einheit)=>({id,anzahl,einheit});
+assert.deepEqual(abbuchung(z(200,'g'),[v(1,500,'g')]),[{id:1,einheit:'g',weg:200,rest:300}]);
+assert.deepEqual(abbuchung(z(1,'kg'),[v(1,400,'g')]),[{id:1,einheit:'g',weg:400,rest:0}]);
+assert.deepEqual(abbuchung(z(700,'g'),[v(1,1,'Pkg'),v(2,500,'g')],p),[{id:1,einheit:'Pkg',weg:1,rest:0},{id:2,einheit:'g',weg:200,rest:300}]);
+assert.deepEqual(abbuchung(z(200,'g'),[v(1,1,'Pkg')]),[]);
+assert.deepEqual(abbuchung(z(2,'EL'),[v(1,500,'ml')]),[]);
+assert.deepEqual(abbuchung(z(2,'Stk','Zehen'),[v(1,1,'Stk')]),[]);
 console.log('MENGEN_OK');

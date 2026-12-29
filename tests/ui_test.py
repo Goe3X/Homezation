@@ -3,7 +3,7 @@
 import http.server, threading, functools, os, re, tempfile
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 V, STAND = re.findall(r"'([^']+)'", open(os.path.join(APP, 'js/version.js'), encoding='utf-8').read())
-BILDER = tempfile.mkdtemp()
+BILDER = os.environ.get("BILDER") or tempfile.mkdtemp()
 from playwright.sync_api import sync_playwright
 STUB = r"""
 const T={rezepte:[{id:'r1',name:'Testsuppe',portionen:2,anleitung:'1. Kochen.\nQuelle: https://example.invalid/x'}],rezept_zutaten:[],vorrat:[],produkte:[],artikel:[],geschaefte:[],kategorien:[{id:'k1',name:'Obst & Gemüse'}],mitglieder:[{haushalt_id:'h',user_id:'u'}]};
@@ -129,6 +129,11 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(BILDER,'rezept.png'),full_page=True)
     pg.get_by_role('checkbox',name='Mehl').check();k.click();pg.wait_for_selector('text=3 auf der Einkaufsliste')
     assert k.is_disabled() and pg.get_attribute('#r-quelle','href')=='https://example.invalid/x'
+    pg.click('#r-gekocht');pg.wait_for_selector('#r-gekocht-dialog[open]');t=pg.inner_text('#g-liste')
+    assert 'Linsen' in t and 'Sahne' in t and '−200 ml, bleiben 300 ml' in t and 'dann leer' in t and 'Salz' not in t,t
+    pg.screenshot(path=os.path.join(BILDER,'gekocht.png'));pg.locator('#g-liste').get_by_role('checkbox',name='Sahne').uncheck();pg.click('#g-ok')
+    pg.wait_for_selector('text=1 Zutat vom Vorrat abgebucht')
+    pg.click('#r-gekocht');t=pg.inner_text('#g-liste');assert 'Linsen' not in t and 'Sahne' in t,t;pg.click('#g-abbrechen')
     pg.click('#r-zurueck');assert pg.is_visible('#r-liste')
     pg.click('#reiter-einkauf');pg.wait_for_timeout(300)
     assert zeile('Linsen')=='200 g' and zeile('Lauch')=='2 Stk' and zeile('Mehl')=='4 Pkg'

@@ -55,12 +55,15 @@ export function anzeige({ anzahl, einheit }) {
 // Unterteile wie Zehen oder Zweige lassen sich nicht mit dem Vorrat verrechnen
 const TEILE = /^(Zehe|Zweig|Stiel|Scheibe|Blatt)/i;
 
+// Nur Mengen in echten Einheiten lassen sich mit dem Vorrat verrechnen
+const istMessbar = (zutat) => zutat.anzahl != null && !TEILE.test(zutat.hinweis ?? '')
+  && ['Stk', 'Pkg', 'g', 'kg', 'ml', 'l'].includes(zutat.einheit);
+
 // Vergleicht eine Rezeptzutat mit dem Vorrat.
 // status: da, fehlt, wenig oder pruefen (vorhanden, aber nicht vergleichbar)
 // kauf: was auf die Einkaufsliste gehört; anzahl null = ohne Menge
 export function pruefe(zutat, bestand, packung) {
-  const messbar = zutat.anzahl != null && !TEILE.test(zutat.hinweis ?? '')
-    && ['Stk', 'Pkg', 'g', 'kg', 'ml', 'l'].includes(zutat.einheit);
+  const messbar = istMessbar(zutat);
   const brauche = messbar ? basis(Number(zutat.anzahl), zutat.einheit, packung) : null;
   const ganz = (anzahl, einheit) => ({
     anzahl: einheit === 'Stk' || einheit === 'Pkg'
@@ -80,4 +83,23 @@ export function pruefe(zutat, bestand, packung) {
   if (summe >= brauche.anzahl - 0.001) return { status: 'da', kauf };
   if (unklar) return { status: 'pruefen', kauf };
   return { status: 'wenig', kauf: ganz(brauche.anzahl - summe, brauche.einheit) };
+}
+
+// Verteilt den Verbrauch einer Zutat auf die Einträge im Vorrat (höchstens bis null).
+// Gibt je betroffenem Eintrag { id, einheit, weg, rest } zurück.
+export function abbuchung(zutat, bestand, packung) {
+  if (!istMessbar(zutat)) return [];
+  let offen = basis(Number(zutat.anzahl), zutat.einheit, packung);
+  const posten = [];
+  for (const v of bestand) {
+    const brauche = umrechnen(offen.anzahl, offen.einheit, v.einheit, packung);
+    if (brauche == null) continue;
+    const da = Number(v.anzahl);
+    const weg = Math.round(Math.min(da, brauche) * 100) / 100;
+    if (weg <= 0) continue;
+    posten.push({ id: v.id, einheit: v.einheit, weg, rest: Math.round((da - weg) * 100) / 100 });
+    if (brauche - weg < 0.005) break;
+    offen = { anzahl: brauche - weg, einheit: v.einheit };
+  }
+  return posten;
 }

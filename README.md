@@ -20,6 +20,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Nachfrage, wenn etwas auf die Liste soll, das noch im Vorrat ist
 - Artikelstamm: Einheit, Kategorie, Geschäft und Packungsgröße je Artikel
 - Rezepte: Zutaten mit dem Vorrat vergleichen und Fehlendes auf die Einkaufsliste setzen
+- "Gekocht": verbrauchte Zutaten vom Vorrat abbuchen
 
 ## Aufbau
 

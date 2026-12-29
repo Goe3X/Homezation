@@ -51,10 +51,11 @@ button:disabled { opacity: .45; }
 .erfassen h2 { margin: 0; }
 #version { margin-top: 2rem; text-align: center; font-size: .8rem; opacity: .55; }
 #reiter button { padding-left: .25rem; padding-right: .25rem; }
-#r-zutaten .zeile label { flex: 1; gap: .75rem; align-items: center; padding-right: 0; }
-#r-zutaten .zeile label span { flex: 1; }
-#r-zutaten small { display: block; margin: 0; }
+#r-zutaten .zeile label, #g-liste label { flex: 1; gap: .75rem; align-items: center; padding-right: 0; }
+#r-zutaten .zeile label span, #g-liste span { flex: 1; }
+#r-zutaten small, #g-liste small { display: block; margin: 0; }
 #r-zutaten small.fehlt { opacity: 1; color: #c0392b; }
-#r-auf-liste { width: 100%; margin-top: .75rem; }
+#r-auf-liste, #r-gekocht { width: 100%; margin-top: .75rem; }
+#r-gekocht { background: none; color: var(--akzent); }
 #r-anleitung { white-space: pre-line; }
 a { color: var(--akzent); }

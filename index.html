@@ -90,6 +90,7 @@
           <h3>Zutaten</h3>
           <div id="r-zutaten"></div>
           <button type="button" id="r-auf-liste"></button>
+          <button type="button" id="r-gekocht">Gekocht</button>
           <p id="r-ergebnis" role="status"></p>
           <h3>Zubereitung</h3>
           <p id="r-anleitung"></p>
@@ -138,6 +139,14 @@
         <button type="button" id="v-abbrechen" class="leise">Abbrechen</button>
         <button type="button" id="v-nie" class="leise breit">Nicht im Vorrat führen</button>
       </form>
+    </dialog>
+
+    <dialog id="r-gekocht-dialog">
+      <h2>Vom Vorrat abbuchen</h2>
+      <div id="g-liste"></div>
+      <p id="g-hinweis"></p>
+      <button type="button" id="g-ok">Abbuchen</button>
+      <button type="button" id="g-abbrechen" class="leise">Abbrechen</button>
     </dialog>
 
     <dialog id="bearbeiten">
