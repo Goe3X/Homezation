@@ -25,7 +25,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 ## Aufbau
 
 ```
-index.html            Oberfläche
+index.html            Rahmen und Anmeldung
 style.css             Gestaltung
 config.js             Supabase-URL und Publishable Key
 manifest.webmanifest  Name und Icon für den Home-Bildschirm
@@ -33,7 +33,7 @@ icons/                App-Icon
 js/app.js             Start, verbindet Anmeldung und Ansichten
 js/auth.js            Anmelden und Abmelden
 js/db.js              alle Zugriffe auf Supabase
-js/ui.js              Helfer für die Oberfläche
+js/ui.js              Helfer für die Oberfläche, hängt Ansichten ein
 js/version.js         Versionsnummer, bei jeder Änderung erhöhen
 js/mengen.js          Umrechnen und Addieren von Mengen
 js/views/einkauf.js   Ansicht Einkaufsliste
@@ -44,7 +44,8 @@ tests/                Tests für Mengenrechnung und Oberfläche
 ```
 
 Regel: Nur `js/db.js` spricht mit Supabase. Jede neue Ansicht bekommt eine
-eigene Datei in `js/views/`.
+eigene Datei in `js/views/` mit ihrem HTML und ihren Dialogen und einen Eintrag
+in `js/app.js`. `index.html` bleibt dabei unverändert.
 
 ## Einrichtung
 

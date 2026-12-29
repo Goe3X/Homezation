@@ -1,7 +1,79 @@
 // Ansicht "Einkaufsliste"
 import * as db from '../db.js';
-import { $, element, melde, versuche, zahl } from '../ui.js';
+import { $, einbauen, element, melde, versuche, zahl } from '../ui.js';
 import { ergaenze, addiere, anzeige } from '../mengen.js';
+
+// Oberfläche dieser Ansicht
+einbauen('einkauf', `
+  <div id="modus">
+    <label for="einkauf-bei">Einkaufen bei</label>
+    <select id="einkauf-bei"></select>
+  </div>
+
+  <form id="neu">
+    <input id="name" placeholder="Was brauchen wir?" autocomplete="off" list="vorschlaege" required>
+    <input id="anzahl" placeholder="Menge" inputmode="decimal" autocomplete="off">
+    <select id="einheit" aria-label="Einheit">
+      <option>Stk</option><option>Pkg</option><option>g</option>
+      <option>kg</option><option>ml</option><option>l</option>
+    </select>
+    <select id="geschaeft" aria-label="Geschäft"></select>
+    <select id="kategorie" aria-label="Kategorie"></select>
+    <button>Hinzufügen</button>
+  </form>
+
+  <div id="liste"></div>
+
+  <div id="wagen" hidden>
+    <h2 id="wagen-titel">Einkaufswagen</h2>
+    <div id="wagen-liste"></div>
+    <button type="button" id="bezahlt">Bezahlt</button>
+  </div>
+
+  <div id="zuletzt" hidden>
+    <h2>Zuletzt gekauft</h2>
+    <div id="chips"></div>
+  </div>
+`, `
+  <dialog id="bearbeiten">
+    <form id="aendern">
+      <h2>Artikel bearbeiten</h2>
+      <label class="breit">Name <input id="b-name" required></label>
+      <label>Menge <input id="b-anzahl" inputmode="decimal"></label>
+      <label>Einheit
+        <select id="b-einheit">
+          <option>Stk</option><option>Pkg</option><option>g</option>
+          <option>kg</option><option>ml</option><option>l</option>
+        </select>
+      </label>
+      <label>Geschäft <select id="b-geschaeft"></select></label>
+      <label>Kategorie <select id="b-kategorie"></select></label>
+      <label>Eine Packung hat <input id="b-packung" inputmode="decimal" placeholder="z. B. 500"></label>
+      <label>Einheit
+        <select id="b-packung-einheit">
+          <option>g</option><option>kg</option><option>ml</option><option>l</option><option>Stk</option>
+        </select>
+      </label>
+      <button type="button" id="b-abbrechen" class="leise">Abbrechen</button>
+      <button>Speichern</button>
+    </form>
+  </dialog>
+  <dialog id="doppelt">
+    <form id="doppelt-form">
+      <h2>Schon vorhanden</h2>
+      <p id="d-text" class="breit"></p>
+      <p>Bisher: <strong id="d-alt"></strong></p>
+      <p>Neu: <strong id="d-neu"></strong></p>
+      <label id="d-einheit-feld" class="breit">Welche Einheit? <select id="d-einheit"></select></label>
+      <label id="d-frage-feld" class="breit"><span id="d-frage"></span> <input id="d-wert" inputmode="decimal" autocomplete="off"></label>
+      <label id="d-geschaeft-feld" class="breit">Welches Geschäft? <select id="d-geschaeft"></select></label>
+      <p id="d-summe" class="breit" aria-live="polite"></p>
+      <button class="breit" id="d-plus">Hinzufügen</button>
+      <button type="button" id="d-ersetzen">Ersetzen</button>
+      <button type="button" id="d-abbrechen" class="leise">Abbrechen</button>
+    </form>
+  </dialog>
+`);
 
 let haushaltId = null;
 let artikel = [], produkte = [], geschaefte = [], kategorien = [];

@@ -8,7 +8,7 @@ oder Namen aus den Daten hier eintragen.
 
 ## Stand (29.12.2026)
 
-- Version 0.10: Einkaufsliste, Vorratskammer, Rezepte
+- Version 0.11: Einkaufsliste, Vorratskammer, Rezepte
 - Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 006 eingespielt
 - Live: https://goe3x.github.io/Homezation/
 - Genutzt von zwei Personen in einem Haushalt ("Zuhause")
@@ -26,6 +26,8 @@ oder Namen aus den Daten hier eintragen.
   und erweiterter Kommentar, getrennt
 - Bei jeder Änderung an der App `js/version.js` erhöhen (nicht bei reinen
   Datenbank- oder Doku-Änderungen)
+- HTML und Dialoge einer Ansicht stehen in ihrer Datei in `js/views/`,
+  nicht in `index.html`
 - Schemaänderungen als neue Datei in `supabase/migrations/`
 
 ## Entscheidungen

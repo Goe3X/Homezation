@@ -1,7 +1,36 @@
 // Ansicht "Vorratskammer"
 import * as db from '../db.js';
-import { $, element, melde, versuche, zahl } from '../ui.js';
+import { $, einbauen, element, melde, versuche, zahl } from '../ui.js';
 import { basis, anzeige } from '../mengen.js';
+
+// Oberfläche dieser Ansicht
+einbauen('vorrat', `
+  <form id="v-neu" class="erfassen">
+    <input id="v-name" class="breit" placeholder="Was ist schon da?" autocomplete="off" list="vorschlaege" required>
+    <input id="v-neu-anzahl" placeholder="Menge" inputmode="decimal" autocomplete="off">
+    <select id="v-neu-einheit" aria-label="Einheit">
+      <option>Stk</option><option>Pkg</option><option>g</option>
+      <option>kg</option><option>ml</option><option>l</option>
+    </select>
+    <button class="breit">In den Vorrat</button>
+  </form>
+  <div id="v-liste"></div>
+`, `
+  <dialog id="v-dialog">
+    <form id="v-form" class="erfassen">
+      <h2 id="v-titel" class="breit"></h2>
+      <input id="v-anzahl" inputmode="decimal" aria-label="Menge im Vorrat">
+      <select id="v-einheit" aria-label="Einheit">
+        <option>Stk</option><option>Pkg</option><option>g</option>
+        <option>kg</option><option>ml</option><option>l</option>
+      </select>
+      <button class="breit">Speichern</button>
+      <button type="button" id="v-leer">Aufgebraucht</button>
+      <button type="button" id="v-abbrechen" class="leise">Abbrechen</button>
+      <button type="button" id="v-nie" class="leise breit">Nicht im Vorrat führen</button>
+    </form>
+  </dialog>
+`);
 
 let haushaltId = null;
 let vorrat = [], produkte = [], kategorien = [];

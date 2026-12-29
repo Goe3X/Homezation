@@ -1,7 +1,33 @@
 // Ansicht "Rezepte": ansehen, mit dem Vorrat vergleichen, Fehlendes auf die Liste
 import * as db from '../db.js';
-import { $, element, versuche } from '../ui.js';
+import { $, einbauen, element, versuche } from '../ui.js';
 import { pruefe, abbuchung, addiere, anzeige } from '../mengen.js';
+
+// Oberfläche dieser Ansicht
+einbauen('rezepte', `
+  <div id="r-liste"></div>
+  <div id="r-detail" hidden>
+    <button type="button" id="r-zurueck" class="leise">‹ Alle Rezepte</button>
+    <h2 id="r-titel"></h2>
+    <p id="r-portionen"></p>
+    <h3>Zutaten</h3>
+    <div id="r-zutaten"></div>
+    <button type="button" id="r-auf-liste"></button>
+    <button type="button" id="r-gekocht">Gekocht</button>
+    <p id="r-ergebnis" role="status"></p>
+    <h3>Zubereitung</h3>
+    <p id="r-anleitung"></p>
+    <p><a id="r-quelle" target="_blank" rel="noopener noreferrer">Zum Originalrezept</a></p>
+  </div>
+`, `
+  <dialog id="r-gekocht-dialog">
+    <h2>Vom Vorrat abbuchen</h2>
+    <div id="g-liste"></div>
+    <p id="g-hinweis"></p>
+    <button type="button" id="g-ok">Abbuchen</button>
+    <button type="button" id="g-abbrechen" class="leise">Abbrechen</button>
+  </dialog>
+`);
 
 let haushaltId = null;
 let rezepte = [], zutaten = [], produkte = [], vorrat = [], artikel = [];

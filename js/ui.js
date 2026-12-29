@@ -1,6 +1,17 @@
 // Kleine Helfer für die Oberfläche
 export const $ = (id) => document.getElementById(id);
 
+// Hängt die Oberfläche einer Ansicht in die Seite ein. Dialoge liegen außerhalb,
+// weil sie in einem versteckten Bereich nicht sichtbar wären.
+export function einbauen(name, ansicht, dialoge = '') {
+  const bereich = element('div');
+  bereich.id = 'ansicht-' + name;
+  bereich.hidden = true;
+  bereich.innerHTML = ansicht; // nur feste Vorlagen, nie Nutzerdaten
+  $('ansichten').append(bereich);
+  $('dialoge').insertAdjacentHTML('beforeend', dialoge);
+}
+
 export function element(tag, text, klasse) {
   const e = document.createElement(tag);
   if (text) e.textContent = text;
