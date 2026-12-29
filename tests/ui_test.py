@@ -6,7 +6,7 @@ V, STAND = re.findall(r"'([^']+)'", open(os.path.join(APP, 'js/version.js'), enc
 BILDER = os.environ.get("BILDER") or tempfile.mkdtemp()
 from playwright.sync_api import sync_playwright
 STUB = r"""
-const T={essensplan:[],rezepte:[{id:'r1',name:'Testsuppe',portionen:2,anleitung:'1. Kochen.\nQuelle: https://example.invalid/x'}],rezept_zutaten:[],vorrat:[],produkte:[],artikel:[],geschaefte:[],kategorien:[{id:'k1',name:'Obst & Gemüse'}],mitglieder:[{haushalt_id:'h',user_id:'u'}]};
+const T={essensplan:[],einstellungen:[],rezepte:[{id:'r1',name:'Testsuppe',portionen:2,anleitung:'1. Kochen.\nQuelle: https://example.invalid/x'}],rezept_zutaten:[],vorrat:[],produkte:[],artikel:[],geschaefte:[],kategorien:[{id:'k1',name:'Obst & Gemüse'}],mitglieder:[{haushalt_id:'h',user_id:'u'}]};
 let n=0,cb;
 function merke(r){let p=T.produkte.find(x=>x.name.toLowerCase()===r.name.toLowerCase());
  if(!p){p={id:'p'+(++n),name:r.name,vorrat_fuehren:true};T.produkte.push(p)}
@@ -16,7 +16,7 @@ function q(t){let op='sel',val,f=[],single=false;const o={
  eq(k,v){f.push([k,v]);return o},gte(k,v){f.push([k,{ab:v}]);return o},upsert(v){op='ups';val=v;return o},in(k,v){f.push([k,v]);return o},insert(v){op='ins';val=v;return o},update(v){op='upd';val=v;return o},delete(){op='del';return o},
  then(res){let m=T[t].filter(r=>f.every(([k,v])=>v&&v.ab?r[k]>=v.ab:Array.isArray(v)?v.includes(r[k]):r[k]===v));
   if(op==='ins'){const r={id:'id'+(++n),erstellt_am:String(n),...val};T[t].push(r);if(t==='artikel')merke(r);if(t==='produkte'){r.vorrat_fuehren=true;r.kategorie_id=null}m=[r]}
-  if(op==='ups'){const r=T[t].find(x=>x.datum===val.datum);if(r)Object.assign(r,val);else T[t].push({id:'id'+(++n),...val})}
+  if(op==='ups'){const r=T[t].find(x=>t==='einstellungen'?x.haushalt_id===val.haushalt_id:x.datum===val.datum);if(r)Object.assign(r,val);else T[t].push({id:'id'+(++n),...val})}
   if(op==='upd')m.forEach(r=>{Object.assign(r,val);if(t==='artikel'&&'name' in val)merke(r)});
   if(op==='del')T[t]=T[t].filter(r=>!m.includes(r));
   res({data:structuredClone(single?m[0]:m),error:null})}};return o}
@@ -154,8 +154,25 @@ with sync_playwright() as p:
     pg.click('#reiter-rezepte');pg.locator('#r-liste .artikel').click();pg.click('#r-gekocht');pg.wait_for_selector('#r-gekocht-dialog[open]')
     pg.click('#g-ok');pg.wait_for_selector('text=vom Vorrat abgebucht');pg.click('#reiter-plan');pg.wait_for_selector('#p-tage >> text=gekocht')
     pg.click('#p-einkauf');pg.wait_for_selector('#p-dialog[open]');t=pg.inner_text('#p-zutaten');assert '300 g Linsen' in t,t;pg.click('#p-abbrechen')
-    tage.nth(0).select_option('');pg.wait_for_timeout(200);assert tage.nth(0).input_value()=='' and 'gekocht' not in pg.inner_text('#p-tage')
+    tage.nth(0).select_option('');pg.wait_for_timeout(300);assert tage.nth(0).input_value()=='' and 'gekocht' not in pg.inner_text('#p-tage')
+    if pg.is_visible('#p-weg'): pg.click('#w-nein')
     pg.click('#p-spaeter');assert tage.nth(1).input_value()=='';pg.click('#p-frueher');assert tage.nth(1).input_value()=='r1'
+    # Plan geändert: nur der Anteil des Plans verschwindet von der Liste
+    w=pg.locator('#p-weg')
+    pg.click('#p-einkauf');pg.wait_for_selector('#p-dialog[open]');pg.click('#p-abbrechen')
+    tage.nth(1).select_option('');pg.wait_for_selector('#p-weg[open]');t=pg.inner_text('#w-liste')
+    assert 'Linsen' in t and 'bleiben 200 g' in t and 'Lauch' in t and 'bleiben 2 Stk' in t and 'Mehl' not in t,t
+    pg.screenshot(path=os.path.join(BILDER,'weg.png'));pg.click('#w-ok');pg.wait_for_selector('text=auf der Einkaufsliste angepasst')
+    pg.click('#reiter-einkauf');pg.wait_for_timeout(300);assert zeile('Linsen')=='200 g' and zeile('Lauch')=='2 Stk'
+    # Einkaufstag gilt für den Beginn der Planwoche
+    import datetime
+    morgen=(datetime.date.today()+datetime.timedelta(days=1)).isoweekday()%7
+    pg.click('#zahnrad');assert pg.inner_text('#titel')=='Einstellungen'
+    pg.select_option('#s-einkaufstag',str(morgen));pg.wait_for_selector('text=Gespeichert')
+    pg.screenshot(path=os.path.join(BILDER,'einstellungen.png'))
+    pg.click('#reiter-plan');pg.wait_for_timeout(300)
+    assert pg.locator('#p-tage .zeile').count()==7 and 'Heute' == pg.locator('#p-tage .zeile').nth(6).locator('span').inner_text()
+    pg.click('#zahnrad');pg.wait_for_timeout(200);assert pg.input_value('#s-einkaufstag')==str(morgen)
     pg.click('#logout');pg.wait_for_selector('#login:not([hidden])')
     r=b.new_page();r.on('pageerror',lambda e:err.append(str(e)))
     r.route('https://cdn.jsdelivr.net/**',lambda x:x.fulfill(body=STUB,content_type='text/javascript',headers={'access-control-allow-origin':'*'}))

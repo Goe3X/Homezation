@@ -8,8 +8,8 @@ oder Namen aus den Daten hier eintragen.
 
 ## Stand (29.12.2026)
 
-- Version 0.12: Einkaufsliste, Vorratskammer, Rezepte, Essensplan
-- Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 007 eingespielt
+- Version 0.13: Einkaufsliste, Vorratskammer, Rezepte, Essensplan, Einstellungen
+- Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 008 eingespielt
 - Live: https://goe3x.github.io/Homezation/
 - Genutzt von zwei Personen in einem Haushalt ("Zuhause")
 - 16 Rezepte in der Datenbank
@@ -68,6 +68,18 @@ oder Namen aus den Daten hier eintragen.
   steht ein Artikel schon mit kleinerer Menge auf der Liste, wird aufgestockt
 - "Gekocht" bei einem Rezept hakt den heutigen Eintrag ab; er zählt dann nicht mehr
 - Portionen werden noch nicht umgerechnet
+- Gericht getauscht oder entfernt: nachfragen und nur den Anteil von der Liste
+  nehmen, den der Plan-Knopf gesetzt hat; Wagen und selbst Eingetragenes bleiben
+
+### Einstellungen
+- In der Datenbank (Tabelle `einstellungen`), gelten für den Haushalt; Zahnrad oben
+- Einkaufstag: Beginn der Planwoche
+
+### Als Nächstes: Frischeeinkauf (entschieden, noch nicht gebaut)
+- Wocheneinkauf am Einkaufstag enthält nur Haltbares
+- Frisches erscheint auf einer Tagesliste; frisch sind zunächst "Obst & Gemüse"
+  und "Fleisch & Fisch", je Artikel umstellbar
+- Einstellung: Frisches am Kochtag oder am Tag davor
 
 ## Offen
 

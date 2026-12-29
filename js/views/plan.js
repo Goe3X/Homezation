@@ -1,7 +1,7 @@
 // Ansicht "Essensplan": je Tag ein Gericht, Fehlendes für die Woche auf die Liste
 import * as db from '../db.js';
 import { $, einbauen, element, versuche } from '../ui.js';
-import { summiere, umrechnen, anzeige } from '../mengen.js';
+import { summiere, umrechnen, anzeige, ruecknahme } from '../mengen.js';
 import { vergleiche, statusText, aufListe, mengenText, packung, tag } from '../zutaten.js';
 
 // Oberfläche dieser Ansicht
@@ -22,11 +22,18 @@ einbauen('plan', `
     <button type="button" id="p-ok"></button>
     <button type="button" id="p-abbrechen" class="leise">Abbrechen</button>
   </dialog>
+  <dialog id="p-weg">
+    <h2>Von der Liste nehmen?</h2>
+    <div id="w-liste"></div>
+    <button type="button" id="w-ok">Von der Liste nehmen</button>
+    <button type="button" id="w-nein" class="leise">Alles lassen</button>
+  </dialog>
 `);
 
 let haushaltId = null, abmelden = null;
 let plan = [], rezepte = [], zutaten = [], produkte = [], vorrat = [], artikel = [];
-let woche = 0; // 0 = die sieben Tage ab heute
+let woche = 0; // 0 = laufende Woche
+let einkaufstag = null; // Wochentag, an dem die Planwoche beginnt (null = heute)
 
 export async function starte(id) {
   haushaltId = id;
@@ -38,20 +45,24 @@ export function beende() {
   abmelden = haushaltId = null;
   woche = 0;
   $('p-dialog').close();
+  $('p-weg').close();
   $('p-tage').replaceChildren();
   $('p-ergebnis').textContent = '';
 }
 
 export async function laden() {
   if (!haushaltId) return;
+  ({ einkaufstag = null } = await db.einstellungen.laden());
   [plan, rezepte, zutaten, produkte, vorrat, artikel] = await Promise.all([
-    db.plan.alle(tag()), db.rezepte.alle(), db.rezepte.zutaten(),
+    db.plan.alle(tag(beginn())), db.rezepte.alle(), db.rezepte.zutaten(),
     db.produkte.alle(), db.vorrat.alle(), db.artikel.alle(),
   ]);
   zeichne();
 }
 
-const tage = () => [...Array(7).keys()].map((i) => tag(woche * 7 + i));
+// Abstand in Tagen vom heutigen zum letzten Einkaufstag (0 oder negativ)
+const beginn = () => (einkaufstag == null ? 0 : -((new Date().getDay() - einkaufstag + 7) % 7));
+const tage = () => [...Array(7).keys()].map((i) => tag(beginn() + woche * 7 + i));
 const datumText = (datum, optionen) => new Date(datum + 'T12:00').toLocaleDateString('de-AT', optionen);
 
 // Gerichte, die am besten zum Vorrat passen, zuerst
@@ -112,11 +123,83 @@ async function waehle(datum, wert, bisher) {
   } else if (wert === 'notiz') return;
   else if (wert) werte = { rezept_id: wert, notiz: null };
 
-  await versuche(() => werte
+  const ok = await versuche(() => werte
     ? db.plan.setze({ ...werte, haushalt_id: haushaltId, datum, gekocht_am: null })
     : db.plan.loeschen(haushaltId, datum));
   await versuche(laden);
+  // Gericht getauscht oder entfernt: passt die Liste noch?
+  if (ok && bisher?.rezept_id && bisher.rezept_id !== werte?.rezept_id) frageRuecknahme();
 }
+
+// Zutaten aller Gerichte, die ab heute noch zu kochen sind
+function summen(gerichte) {
+  const alle = gerichte.flatMap((p) => zutaten.filter((z) => z.rezept_id === p.rezept_id));
+  return summiere(alle, (id) => {
+    const produkt = produkte.find((x) => x.id === id);
+    return produkt ? packung(produkt) : null;
+  });
+}
+const zuKochen = () => plan.filter((p) => p.rezept_id && !p.gekocht_am && p.datum >= tag());
+
+// Was der Plan auf die Liste gesetzt hat und jetzt nicht mehr braucht
+function ueberzaehlig() {
+  const bedarf = vergleiche(summen(zuKochen()), { produkte, vorrat, artikel: [] })
+    .filter((z) => z.status !== 'da');
+  return artikel
+    .filter((a) => !a.erledigt_am && !a.wagen_geschaeft_id && (a.aus_plan || a.plan_anzahl != null))
+    .map((a) => {
+      const produkt = produkte.find((p) => p.id === a.produkt_id);
+      if (!produkt) return null;
+      const kauf = bedarf.filter((z) => z.produkt_id === produkt.id).map((z) => z.kauf);
+      const aenderung = ruecknahme(a, kauf, packung(produkt));
+      return aenderung && { a, aenderung };
+    })
+    .filter(Boolean);
+}
+
+function frageRuecknahme() {
+  const liste = ueberzaehlig();
+  if (!liste.length) return;
+  const haken = new Map();
+  const knopf = $('w-ok');
+  const zaehle = () => { knopf.disabled = ![...haken.values()].some((h) => h.checked); };
+  $('w-liste').replaceChildren(...liste.map(({ a, aenderung }) => {
+    const box = element('input');
+    box.type = 'checkbox';
+    box.checked = true;
+    box.onchange = zaehle;
+    haken.set(a.id, box);
+    const menge = (n) => mengenText({ anzahl: n, einheit: a.einheit });
+    const text = element('span', a.name);
+    text.append(element('small', aenderung.loeschen ? 'wird entfernt'
+      : `−${menge(Math.round((a.anzahl - aenderung.anzahl) * 100) / 100)}, bleiben ${menge(aenderung.anzahl)}`));
+    const label = element('label');
+    label.append(box, text);
+    const div = element('div', '', 'zeile');
+    div.append(label);
+    return div;
+  }));
+  zaehle();
+  knopf.onclick = () => nimmZurueck([...haken].filter(([, h]) => h.checked).map(([id]) => id));
+  $('p-weg').showModal();
+}
+
+async function nimmZurueck(ids) {
+  $('w-ok').disabled = true; // kein doppeltes Antippen
+  let anzahl = 0;
+  const ok = await versuche(async () => {
+    await laden(); // frisch rechnen
+    for (const { a, aenderung } of ueberzaehlig().filter((x) => ids.includes(x.a.id))) {
+      if (aenderung.loeschen) await db.artikel.loeschen(a.id);
+      else await db.artikel.aendern(a.id, aenderung);
+      anzahl++;
+    }
+  });
+  $('p-weg').close();
+  await versuche(laden);
+  if (ok) $('p-ergebnis').textContent = `${anzahl} auf der Einkaufsliste angepasst.`;
+}
+$('w-nein').onclick = () => $('p-weg').close();
 
 // Steht der Artikel schon auf der Liste, zählt nur, was darüber hinaus noch fehlt
 function mitListe(z) {
@@ -133,13 +216,8 @@ function mitListe(z) {
 // Alle Zutaten der geplanten, noch nicht gekochten Gerichte der Woche
 function bedarf() {
   const woche7 = tage();
-  const gerichte = plan.filter((p) => p.rezept_id && !p.gekocht_am && woche7.includes(p.datum));
-  const alle = gerichte.flatMap((p) => zutaten.filter((z) => z.rezept_id === p.rezept_id));
-  const summen = summiere(alle, (id) => {
-    const produkt = produkte.find((x) => x.id === id);
-    return produkt ? packung(produkt) : null;
-  });
-  return { gerichte: gerichte.length, liste: vergleiche(summen, { produkte, vorrat, artikel }).map(mitListe) };
+  const gerichte = zuKochen().filter((p) => woche7.includes(p.datum));
+  return { gerichte: gerichte.length, liste: vergleiche(summen(gerichte), { produkte, vorrat, artikel }).map(mitListe) };
 }
 
 $('p-einkauf').onclick = async () => {
@@ -183,7 +261,7 @@ async function uebernehme(ids) {
   let meldung = '';
   const ok = await versuche(async () => {
     await laden();
-    meldung = await aufListe(bedarf().liste.filter((z) => ids.includes(z.id)), haushaltId);
+    meldung = await aufListe(bedarf().liste.filter((z) => ids.includes(z.id)), haushaltId, { ausPlan: true });
   });
   $('p-dialog').close(); // auch bei Fehler, sonst verdeckt er die Meldung
   await versuche(laden);

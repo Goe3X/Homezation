@@ -286,6 +286,9 @@ $('aendern').onsubmit = async (ev) => {
     const neu = await db.artikel.aendern(bearbeitet.id, {
       name,
       anzahl,
+      // selbst geänderte Menge gehört nicht mehr dem Essensplan
+      ...(anzahl !== (bearbeitet.anzahl == null ? null : Number(bearbeitet.anzahl))
+        ? { plan_anzahl: null, aus_plan: false } : {}),
       einheit: anzahl ? $('b-einheit').value : null,
       menge: null,
       geschaeft_id: $('b-geschaeft').value || null,
@@ -454,7 +457,7 @@ async function uebernehmen(werte, packung) {
   if (await speichere(doppelt.da, doppelt.da.name, werte, packung)) $('doppelt').close();
   else alert($('meldung').textContent);
 }
-$('d-ersetzen').onclick = () => uebernehmen(doppelt.werte);
+$('d-ersetzen').onclick = () => uebernehmen({ ...doppelt.werte, plan_anzahl: null, aus_plan: false });
 $('doppelt-form').onsubmit = (ev) => {
   ev.preventDefault();
   const { anzahl, einheit, packung } = doppelt.ergebnis;

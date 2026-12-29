@@ -137,3 +137,27 @@ export function summiere(zutaten, packungVon) {
     return [{ id: produkt_id, produkt_id, anzahl: null, einheit: null, hinweis: z.hinweis }];
   });
 }
+
+// Was von einem Artikel auf der Liste zurückgenommen werden kann, wenn sich der Plan ändert.
+// bedarf: was die geplanten Gerichte noch brauchen ([{ anzahl, einheit }]), leer = nichts.
+// Gibt null (bleibt), { loeschen: true } oder { anzahl, plan_anzahl } zurück.
+// Selbst Eingetragenes wird nie abgezogen.
+export function ruecknahme(eintrag, bedarf, packung) {
+  const plan = eintrag.plan_anzahl == null ? null : Number(eintrag.plan_anzahl);
+  if (!bedarf.length && eintrag.anzahl == null) return eintrag.aus_plan ? { loeschen: true } : null;
+  if (plan == null) return null;
+
+  let brauche = 0;
+  for (const m of bedarf) {
+    const wert = m.anzahl == null ? null : umrechnen(Number(m.anzahl), m.einheit, eintrag.einheit, packung);
+    if (wert == null) return null; // nicht vergleichbar: lieber stehen lassen
+    brauche += wert;
+  }
+  if (eintrag.einheit === 'Stk' || eintrag.einheit === 'Pkg') brauche = Math.ceil(brauche - 0.001);
+
+  const selbst = Number(eintrag.anzahl) - plan;
+  const neu = Math.max(0, Math.round((brauche - selbst) * 100) / 100);
+  if (neu >= plan - 0.005) return null;
+  const anzahl = Math.round((selbst + neu) * 100) / 100;
+  return anzahl > 0 ? { anzahl, plan_anzahl: neu || null } : { loeschen: true };
+}

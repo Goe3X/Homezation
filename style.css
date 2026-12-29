@@ -70,3 +70,8 @@ a { color: var(--akzent); }
 #p-zutaten small { display: block; margin: 0; }
 #p-zutaten small.fehlt { opacity: 1; color: #c0392b; }
 #p-einkauf, #p-ok { width: 100%; margin-top: .75rem; }
+#zahnrad { font-size: 1.4rem; }
+#w-liste label { flex: 1; gap: .75rem; align-items: center; padding-right: 0; }
+#w-liste span { flex: 1; }
+#w-liste small { display: block; margin: 0; }
+#w-ok { width: 100%; margin-top: .75rem; }

@@ -6,6 +6,7 @@ import * as einkauf from './views/einkauf.js';
 import * as vorrat from './views/vorrat.js';
 import * as rezepte from './views/rezepte.js';
 import * as plan from './views/plan.js';
+import * as einstellungen from './views/einstellungen.js';
 import { VERSION, STAND } from './version.js';
 
 $('version').textContent = `Version ${VERSION} · ${STAND}`;
@@ -16,23 +17,27 @@ const ansichten = {
   vorrat: { reiter: 'Vorrat', titel: 'Vorratskammer', modul: vorrat },
   rezepte: { reiter: 'Rezepte', titel: 'Rezepte', modul: rezepte },
   plan: { reiter: 'Plan', titel: 'Essensplan', modul: plan },
+  // ohne Reiter, erreichbar über das Zahnrad
+  einstellungen: { titel: 'Einstellungen', modul: einstellungen },
 };
 function zeige(name) {
   melde('');
   $('titel').textContent = ansichten[name].titel;
   for (const id of Object.keys(ansichten)) {
     $('ansicht-' + id).hidden = id !== name;
-    $('reiter-' + id).setAttribute('aria-pressed', id === name);
+    $('reiter-' + id)?.setAttribute('aria-pressed', id === name);
   }
   if (aktiv) versuche(ansichten[name].modul.laden);
 }
-$('reiter').replaceChildren(...Object.entries(ansichten).map(([id, a]) => {
+$('reiter').replaceChildren(...Object.entries(ansichten).filter(([, a]) => a.reiter).map(([id, a]) => {
   const knopf = element('button', a.reiter);
   knopf.type = 'button';
   knopf.id = 'reiter-' + id;
   knopf.onclick = () => zeige(id);
   return knopf;
 }));
+
+$('zahnrad').onclick = () => zeige('einstellungen');
 
 let aktiv = null; // angemeldeter Benutzer
 
@@ -44,6 +49,7 @@ starteAuth((session) => versuche(async () => {
   vorrat.beende();
   rezepte.beende();
   plan.beende();
+  einstellungen.beende();
   if (!userId) return;
   const haushaltId = await haushaltVon(userId);
   if (!haushaltId) return melde('Dieser Benutzer gehört zu keinem Haushalt.');
@@ -51,6 +57,7 @@ starteAuth((session) => versuche(async () => {
   await vorrat.starte(haushaltId);
   await rezepte.starte(haushaltId);
   await plan.starte(haushaltId);
+  await einstellungen.starte(haushaltId);
 }));
 
 zeige('einkauf');

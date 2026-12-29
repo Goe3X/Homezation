@@ -38,32 +38,38 @@ export function statusText(z) {
 }
 
 // Setzt eine Zutat auf die Liste. false = steht schon dort und ließ sich nicht addieren.
-async function setze(z, da, haushaltId) {
+async function setze(z, da, haushaltId, ausPlan) {
   const menge = z.kauf.anzahl == null ? z.kauf : anzeige(z.kauf);
   const werte = { anzahl: menge.anzahl, einheit: menge.anzahl == null ? null : menge.einheit };
+  // Herkunft merken, damit ein geänderter Plan die Menge zurücknehmen kann
+  const herkunft = ausPlan ? { plan_anzahl: werte.anzahl, aus_plan: true } : {};
   if (!da) {
     await db.artikel.neu({
-      ...werte, name: z.produkt.name, haushalt_id: haushaltId,
+      ...werte, ...herkunft, name: z.produkt.name, haushalt_id: haushaltId,
       kategorie_id: z.produkt.kategorie_id ?? null, geschaeft_id: z.produkt.geschaeft_id ?? null,
     });
   } else if (da.erledigt_am) {
-    await db.artikel.aendern(da.id, { ...werte, menge: null, erledigt_am: null, wagen_geschaeft_id: null });
+    await db.artikel.aendern(da.id, {
+      ...werte, ...herkunft, menge: null, erledigt_am: null, wagen_geschaeft_id: null,
+    });
   } else if (werte.anzahl != null) {
     const summe = da.anzahl == null ? null : addiere(da, werte, da.einheit, packung(z.produkt));
     if (summe == null) return false;
-    await db.artikel.aendern(da.id, { anzahl: summe });
+    const dazu = Math.round((summe - Number(da.anzahl)) * 100) / 100;
+    const anteil = ausPlan && dazu > 0 ? { plan_anzahl: Number(da.plan_anzahl ?? 0) + dazu } : {};
+    await db.artikel.aendern(da.id, { anzahl: summe, ...anteil });
   }
   return true;
 }
 
 // Setzt mehrere Zutaten auf die Liste und gibt die Meldung dazu zurück
-export async function aufListe(zutaten, haushaltId) {
+export async function aufListe(zutaten, haushaltId, { ausPlan = false } = {}) {
   const artikel = await db.artikel.alle(); // frisch, die Liste kann sich geändert haben
   const pruefen = [];
   let gesetzt = 0;
   for (const z of zutaten) {
     const da = artikel.find((a) => gleich(a.name, z.produkt.name));
-    if (await setze(z, da, haushaltId)) gesetzt++;
+    if (await setze(z, da, haushaltId, ausPlan)) gesetzt++;
     else pruefen.push(z.produkt.name);
   }
   return `${gesetzt} auf der Einkaufsliste.`

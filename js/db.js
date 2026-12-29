@@ -73,6 +73,12 @@ export const plan = {
   beobachten: (fn) => beobachte('essensplan', fn),
 };
 
+// Eine Zeile je Haushalt
+export const einstellungen = {
+  laden: async () => (await frage(client.from('einstellungen').select('*')))[0] ?? {},
+  speichern: (werte) => frage(client.from('einstellungen').upsert(werte, { onConflict: 'haushalt_id' })),
+};
+
 // Geschäfte und Kategorien sind gleich aufgebaut
 const stammliste = (tabelle) => ({
   alle: () => frage(client.from(tabelle).select('id,name').order('name')),

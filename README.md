@@ -22,6 +22,8 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Rezepte: Zutaten mit dem Vorrat vergleichen und Fehlendes auf die Einkaufsliste setzen
 - "Gekocht": verbrauchte Zutaten vom Vorrat abbuchen
 - Essensplan: Gerichte je Tag wählen und das Fehlende der Woche auf die Einkaufsliste setzen
+- Planänderung: Zutaten wieder von der Liste nehmen
+- Einstellungen: Tag des Wocheneinkaufs
 
 ## Aufbau
 
@@ -41,6 +43,7 @@ js/zutaten.js         Zutaten vergleichen und auf die Liste setzen
 js/views/einkauf.js   Ansicht Einkaufsliste
 js/views/vorrat.js    Ansicht Vorratskammer
 js/views/plan.js      Ansicht Essensplan
+js/views/einstellungen.js  Ansicht Einstellungen
 js/views/rezepte.js   Ansicht Rezepte
 supabase/             Migrationen, Setup und Datenbanktests
 tests/                Tests für Mengenrechnung und Oberfläche
