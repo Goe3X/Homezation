@@ -4,6 +4,7 @@ import { haushaltVon } from './db.js';
 import { $, melde, versuche } from './ui.js';
 import * as einkauf from './views/einkauf.js';
 import * as vorrat from './views/vorrat.js';
+import * as rezepte from './views/rezepte.js';
 import { VERSION, STAND } from './version.js';
 
 $('version').textContent = `Version ${VERSION} · ${STAND}`;
@@ -12,6 +13,7 @@ $('version').textContent = `Version ${VERSION} · ${STAND}`;
 const ansichten = {
   einkauf: { titel: 'Einkaufsliste', modul: einkauf },
   vorrat: { titel: 'Vorratskammer', modul: vorrat },
+  rezepte: { titel: 'Rezepte', modul: rezepte },
 };
 function zeige(name) {
   melde('');
@@ -32,11 +34,13 @@ starteAuth((session) => versuche(async () => {
   aktiv = userId;
   einkauf.beende();
   vorrat.beende();
+  rezepte.beende();
   if (!userId) return;
   const haushaltId = await haushaltVon(userId);
   if (!haushaltId) return melde('Dieser Benutzer gehört zu keinem Haushalt.');
   await einkauf.starte(haushaltId);
   await vorrat.starte(haushaltId);
+  await rezepte.starte(haushaltId);
 }));
 
 // iOS trennt die Verbindung im Hintergrund, daher beim Zurückkehren neu laden
@@ -44,4 +48,5 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden || !aktiv) return;
   versuche(einkauf.laden);
   versuche(vorrat.laden);
+  versuche(rezepte.laden);
 });

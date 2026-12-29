@@ -51,3 +51,33 @@ export function anzeige({ anzahl, einheit }) {
     ? { anzahl: Number(anzahl) / 1000, einheit: gross }
     : { anzahl: Number(anzahl), einheit };
 }
+
+// Unterteile wie Zehen oder Zweige lassen sich nicht mit dem Vorrat verrechnen
+const TEILE = /^(Zehe|Zweig|Stiel|Scheibe|Blatt)/i;
+
+// Vergleicht eine Rezeptzutat mit dem Vorrat.
+// status: da, fehlt, wenig oder pruefen (vorhanden, aber nicht vergleichbar)
+// kauf: was auf die Einkaufsliste gehört; anzahl null = ohne Menge
+export function pruefe(zutat, bestand, packung) {
+  const messbar = zutat.anzahl != null && !TEILE.test(zutat.hinweis ?? '')
+    && ['Stk', 'Pkg', 'g', 'kg', 'ml', 'l'].includes(zutat.einheit);
+  const brauche = messbar ? basis(Number(zutat.anzahl), zutat.einheit, packung) : null;
+  const ganz = (anzahl, einheit) => ({
+    anzahl: einheit === 'Stk' || einheit === 'Pkg'
+      ? Math.ceil(anzahl - 0.001) : Math.round(anzahl * 100) / 100,
+    einheit,
+  });
+  const kauf = messbar ? ganz(brauche.anzahl, brauche.einheit) : { anzahl: null, einheit: null };
+  if (!bestand.length) return { status: 'fehlt', kauf };
+  if (!messbar) return { status: 'da', kauf };
+
+  let summe = 0, unklar = false;
+  for (const v of bestand) {
+    const wert = umrechnen(Number(v.anzahl), v.einheit, brauche.einheit, packung);
+    if (wert == null) unklar = true;
+    else summe += wert;
+  }
+  if (summe >= brauche.anzahl - 0.001) return { status: 'da', kauf };
+  if (unklar) return { status: 'pruefen', kauf };
+  return { status: 'wenig', kauf: ganz(brauche.anzahl - summe, brauche.einheit) };
+}

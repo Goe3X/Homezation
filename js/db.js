@@ -57,6 +57,11 @@ export const produkte = {
   aendern: (id, werte) => frage(client.from('produkte').update(werte).eq('id', id)),
 };
 
+export const rezepte = {
+  alle: () => frage(client.from('rezepte').select('*').order('name')),
+  zutaten: () => frage(client.from('rezept_zutaten').select('*')),
+};
+
 // Geschäfte und Kategorien sind gleich aufgebaut
 const stammliste = (tabelle) => ({
   alle: () => frage(client.from(tabelle).select('id,name').order('name')),

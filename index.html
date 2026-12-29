@@ -31,6 +31,7 @@
       <nav id="reiter">
         <button type="button" id="reiter-einkauf" aria-pressed="true">Einkauf</button>
         <button type="button" id="reiter-vorrat" aria-pressed="false">Vorrat</button>
+        <button type="button" id="reiter-rezepte" aria-pressed="false">Rezepte</button>
       </nav>
 
       <div id="ansicht-einkauf">
@@ -78,6 +79,22 @@
           <button class="breit">In den Vorrat</button>
         </form>
         <div id="v-liste"></div>
+      </div>
+
+      <div id="ansicht-rezepte" hidden>
+        <div id="r-liste"></div>
+        <div id="r-detail" hidden>
+          <button type="button" id="r-zurueck" class="leise">‹ Alle Rezepte</button>
+          <h2 id="r-titel"></h2>
+          <p id="r-portionen"></p>
+          <h3>Zutaten</h3>
+          <div id="r-zutaten"></div>
+          <button type="button" id="r-auf-liste"></button>
+          <p id="r-ergebnis" role="status"></p>
+          <h3>Zubereitung</h3>
+          <p id="r-anleitung"></p>
+          <p><a id="r-quelle" target="_blank" rel="noopener noreferrer">Zum Originalrezept</a></p>
+        </div>
       </div>
     </section>
 
