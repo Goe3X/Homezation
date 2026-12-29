@@ -1,0 +1,142 @@
+# Oberflächentest mit nachgebildetem Supabase (keine echten Daten)
+# Aufruf: python3 tests/ui_test.py   (braucht Playwright mit Chromium)
+import http.server, threading, functools, os, re, tempfile
+APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+V, STAND = re.findall(r"'([^']+)'", open(os.path.join(APP, 'js/version.js'), encoding='utf-8').read())
+BILDER = tempfile.mkdtemp()
+from playwright.sync_api import sync_playwright
+STUB = r"""
+const T={rezepte:[{id:'r1',name:'Testsuppe',portionen:2,anleitung:'1. Kochen.\nQuelle: https://example.invalid/x'}],rezept_zutaten:[],vorrat:[],produkte:[],artikel:[],geschaefte:[],kategorien:[{id:'k1',name:'Obst & Gemüse'}],mitglieder:[{haushalt_id:'h',user_id:'u'}]};
+let n=0,cb;
+function merke(r){let p=T.produkte.find(x=>x.name.toLowerCase()===r.name.toLowerCase());
+ if(!p){p={id:'p'+(++n),name:r.name,vorrat_fuehren:true};T.produkte.push(p)}
+ Object.assign(p,{einheit:r.einheit??p.einheit,kategorie_id:r.kategorie_id,geschaeft_id:r.geschaeft_id});r.produkt_id=p.id}
+function q(t){let op='sel',val,f=[],single=false;const o={
+ select(){return o},order(){return o},single(){single=true;return o},
+ eq(k,v){f.push([k,v]);return o},in(k,v){f.push([k,v]);return o},insert(v){op='ins';val=v;return o},update(v){op='upd';val=v;return o},delete(){op='del';return o},
+ then(res){let m=T[t].filter(r=>f.every(([k,v])=>Array.isArray(v)?v.includes(r[k]):r[k]===v));
+  if(op==='ins'){const r={id:'id'+(++n),erstellt_am:String(n),...val};T[t].push(r);if(t==='artikel')merke(r);if(t==='produkte'){r.vorrat_fuehren=true;r.kategorie_id=null}m=[r]}
+  if(op==='upd')m.forEach(r=>{Object.assign(r,val);if(t==='artikel'&&'name' in val)merke(r)});
+  if(op==='del')T[t]=T[t].filter(r=>!m.includes(r));
+  res({data:structuredClone(single?m[0]:m),error:null})}};return o}
+export function createClient(){const s={user:{id:'u'}};return{from:q,
+ auth:{onAuthStateChange(c){cb=c;location.hash.includes('recovery')?c('PASSWORD_RECOVERY',s):c('INIT',null)},async updateUser(v){window.neu=v.password;return{}},async signInWithPassword(){cb('IN',s);return{}},signOut(){cb('OUT',null)}},
+ channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){}}}
+"""
+h=functools.partial(http.server.SimpleHTTPRequestHandler,directory=APP)
+s=http.server.ThreadingHTTPServer(('127.0.0.1',8765),h);threading.Thread(target=s.serve_forever,daemon=True).start()
+with sync_playwright() as p:
+    b=p.chromium.launch();pg=b.new_page(viewport={'width':390,'height':760});err=[]
+    pg.on('pageerror',lambda e:err.append(str(e)))
+    pg.route('https://cdn.jsdelivr.net/**',lambda r:r.fulfill(body=STUB,content_type='text/javascript',headers={'access-control-allow-origin':'*'}))
+    pg.goto('http://127.0.0.1:8765/index.html')
+    pg.fill('#email','a@test.invalid');pg.fill('#passwort','x');pg.click('#login button')
+    pg.wait_for_selector('text=Alles eingekauft')
+    pg.once('dialog',lambda d:d.accept('Billa'));pg.select_option('#geschaeft','neu');pg.wait_for_timeout(200)
+    pg.fill('#name','Äpfel');pg.fill('#anzahl','1,5');pg.select_option('#einheit','kg');pg.select_option('#kategorie','k1');pg.click('#neu button')
+    pg.wait_for_selector('.zeile');assert pg.inner_text('#liste h2')=='Billa' and pg.inner_text('.zeile small')=='1,5 kg'
+    pg.fill('#name','Milch');pg.select_option('#geschaeft','');pg.select_option('#kategorie','');pg.click('#neu button')
+    pg.wait_for_timeout(200);pg.screenshot(path=os.path.join(BILDER,'liste.png'))
+    pg.locator('.zeile .artikel').first.click();pg.wait_for_selector('#bearbeiten[open]')
+    pg.fill('#b-anzahl','2');pg.select_option('#b-einheit','Pkg');pg.fill('#b-packung','500')
+    pg.screenshot(path=os.path.join(BILDER,'dialog.png'));pg.click('#aendern button:not([type])')
+    pg.wait_for_selector('#bearbeiten:not([open])',state='attached')
+    assert pg.inner_text('.zeile small')=='2 Pkg'
+    pg.locator('.zeile .artikel').first.click();assert pg.input_value('#b-packung')=='500';pg.click('#b-abbrechen')
+    pg.fill('#name','äpfel');assert pg.input_value('#einheit')=='Pkg' and pg.input_value('#kategorie')=='k1';pg.fill('#name','')
+    pg.locator('.zeile input').first.click();pg.wait_for_selector('#chips button')
+    pg.fill('#name','äpfel');pg.click('#neu button');pg.wait_for_timeout(200)
+    assert pg.locator('.zeile').count()==2 and pg.locator('#chips button').count()==0
+    pg.once('dialog',lambda d:d.accept());pg.get_by_label('löschen').first.click();pg.wait_for_timeout(200)
+    assert pg.locator('.zeile').count()==1
+    pg.fill('#name','Brot');pg.select_option('#geschaeft','');pg.click('#neu button:not([type])');pg.wait_for_timeout(200)
+    pg.once('dialog',lambda d:d.accept('Spar'));pg.select_option('#geschaeft','neu');pg.wait_for_timeout(200)
+    pg.fill('#name','Käse');pg.click('#neu button:not([type])');pg.wait_for_timeout(200)
+    alle=pg.locator('.zeile').count()
+    pg.locator('.zeile .artikel',has_text='Brot').click();assert pg.input_value('#b-name')=='Brot';pg.click('#b-abbrechen')
+    pg.select_option('#einkauf-bei',label='Billa');t=pg.inner_text('#liste')
+    assert 'Brot' in t and 'Käse' not in t and 'Egal wo' not in t and not pg.is_visible('#neu'),t
+    pg.screenshot(path=os.path.join(BILDER,'modus.png'));pg.locator('.zeile .artikel',has_text='Brot').click();pg.wait_for_timeout(200)
+    w=pg.locator('#wagen');assert 'Brot' not in pg.inner_text('#liste') and 'Brot' in w.inner_text() and 'Brot' not in (pg.inner_text('#chips') if pg.is_visible('#chips') else '')
+    pg.get_by_label('Brot aus dem Wagen entfernen').click();pg.wait_for_timeout(200)
+    assert 'Brot' in pg.inner_text('#liste') and not w.is_visible()
+    pg.get_by_label('Brot in den Wagen').click();pg.wait_for_timeout(200)
+    pg.locator('#liste .zeile .artikel').first.click();pg.wait_for_timeout(200)
+    assert '(2)' in pg.inner_text('#wagen-titel');pg.screenshot(path=os.path.join(BILDER,'wagen.png'),full_page=True)
+    pg.select_option('#einkauf-bei',label='Spar');assert not w.is_visible() and 'Brot' not in pg.inner_text('#liste')
+    pg.select_option('#einkauf-bei','');assert 'im Wagen' in pg.inner_text('#liste') and pg.locator('#liste .zeile').count()==alle
+    pg.select_option('#einkauf-bei',label='Billa');pg.click('#bezahlt');pg.wait_for_timeout(300)
+    assert not w.is_visible() and 'Brot' in pg.inner_text('#chips')
+    pg.select_option('#einkauf-bei','');assert pg.is_visible('#neu') and pg.locator('#liste .zeile').count()==alle-2
+    def neu(name,anzahl,einheit):
+        pg.fill('#name',name);pg.fill('#anzahl',anzahl);pg.select_option('#einheit',einheit);pg.click('#neu button:not([type])');pg.wait_for_timeout(200)
+    d=pg.locator('#doppelt')
+    zeile=lambda n:pg.locator('#liste .zeile',has_text=n).locator('small').inner_text()
+    neu('Mehl','1','kg');assert not d.is_visible()
+    neu('mehl','500','g');assert d.is_visible() and '1,5 kg' in d.inner_text();pg.screenshot(path=os.path.join(BILDER,'doppelt.png'))
+    pg.select_option('#d-einheit','g');assert '1.500 g' in d.inner_text() or '1500 g' in d.inner_text() or '1 500 g' in d.inner_text().replace('\xa0',' '),d.inner_text()
+    pg.select_option('#d-einheit','kg');pg.click('#d-plus');pg.wait_for_timeout(200);assert zeile('Mehl')=='1,5 kg' and not d.is_visible()
+    neu('Mehl','2','kg');pg.click('#d-ersetzen');pg.wait_for_timeout(200);assert zeile('Mehl')=='2 kg'
+    neu('Mehl','1','Pkg');pg.select_option('#d-einheit','Pkg');assert pg.is_disabled('#d-plus') and 'hat eine Packung' in d.inner_text()
+    pg.fill('#d-wert','1');assert 'Zusammen: 3 Pkg' in d.inner_text(),d.inner_text();pg.click('#d-plus');pg.wait_for_timeout(200);assert zeile('Mehl')=='3 Pkg'
+    neu('Mehl','1','kg');pg.select_option('#d-einheit','kg');assert 'Zusammen: 4 kg' in d.inner_text();pg.click('#d-abbrechen');assert zeile('Mehl')=='3 Pkg'
+    pg.fill('#name','');neu('Eier','6','Stk');neu('Eier','200','g');assert 'nicht umrechnen' in d.inner_text();pg.fill('#d-wert','9');pg.click('#d-plus');pg.wait_for_timeout(200);assert zeile('Eier')=='9 Stk'
+    neu('Salz','','Stk');neu('Salz','','Stk');pg.click('#d-plus');pg.wait_for_timeout(200);assert zeile('Salz')=='2 Stk'
+    pg.select_option('#geschaeft','');neu('Reis','1','kg');pg.select_option('#geschaeft',label='Billa');pg.fill('#name','Reis');pg.fill('#anzahl','1');pg.select_option('#einheit','kg');pg.click('#neu button:not([type])');pg.wait_for_timeout(200)
+    assert d.is_visible() and pg.is_visible('#d-geschaeft') and pg.input_value('#d-geschaeft')=='';pg.click('#d-plus');pg.wait_for_timeout(200)
+    reis=lambda:pg.evaluate("[...document.querySelectorAll('#liste > *')].reduce((s,e)=>{if(e.tagName==='H2')s.h=e.textContent;else if(e.textContent.includes('Reis'))s.r=s.h;return s},{}).r")
+    assert reis()=='Egal wo' and zeile('Reis')=='2 kg',reis()
+    pg.fill('#name','Reis');pg.fill('#anzahl','1');pg.select_option('#einheit','kg');pg.select_option('#geschaeft',label='Spar');pg.click('#neu button:not([type])');pg.wait_for_timeout(200)
+    pg.select_option('#d-geschaeft',label='Spar');pg.click('#d-plus');pg.wait_for_timeout(200);assert reis()=='Spar' and zeile('Reis')=='3 kg'
+    pg.select_option('#einkauf-bei','')
+    pg.click('#reiter-vorrat');pg.wait_for_timeout(200);assert not pg.is_visible('#neu') and pg.inner_text('#titel')=='Vorratskammer'
+    def rein(n,a,e):
+        pg.fill('#v-name',n);pg.fill('#v-neu-anzahl',a);pg.select_option('#v-neu-einheit',e);pg.click('#v-neu button');pg.wait_for_timeout(200)
+    vz=lambda n:pg.locator('#v-liste .zeile',has_text=n).locator('small').all_inner_texts()
+    rein('Zucker','800','g');rein('zucker','0,5','kg');assert vz('Zucker')==['1,3 kg'],vz('Zucker')
+    pg.screenshot(path=os.path.join(BILDER,'vorrat.png'))
+    pg.locator('#v-liste .artikel',has_text='Zucker').click();assert pg.input_value('#v-anzahl')=='1,3'
+    pg.fill('#v-anzahl','700');pg.select_option('#v-einheit','g');pg.screenshot(path=os.path.join(BILDER,'vdialog.png'));pg.click('#v-form button:not([type])');pg.wait_for_timeout(200);assert vz('Zucker')==['700 g']
+    pg.locator('#v-liste .artikel',has_text='Zucker').click();pg.click('#v-leer');pg.wait_for_timeout(200);assert vz('Zucker')==[]
+    rein('Öl','1','l');pg.once('dialog',lambda x:x.accept());pg.locator('#v-liste .artikel',has_text='Öl').click();pg.click('#v-nie');pg.wait_for_timeout(200);assert vz('Öl')==[]
+    pg.click('#reiter-einkauf');assert pg.is_visible('#neu')
+    fragen=[]
+    def antworte(ja):
+        def f(x):
+            fragen.append(x.message);x.accept() if ja else x.dismiss()
+        pg.once('dialog',f)
+    pg.click('#reiter-vorrat');rein('Kakao','250','g');pg.click('#reiter-einkauf');pg.wait_for_timeout(200)
+    pg.fill('#name','kakao');antworte(False);pg.click('#neu button:not([type])');pg.wait_for_timeout(300)
+    assert '250 g' in fragen[-1] and pg.locator('#liste .zeile',has_text='Kakao').count()==0 and pg.input_value('#name')==''
+    pg.fill('#name','Kakao');antworte(True);pg.click('#neu button:not([type])');pg.wait_for_timeout(300)
+    assert len(fragen)==2 and pg.locator('#liste .zeile',has_text='Kakao').count()==1
+    pg.get_by_label('Kakao abhaken').click();pg.wait_for_timeout(300)
+    chip=pg.locator('#chips button',has_text='Kakao')
+    antworte(False);chip.click();pg.wait_for_timeout(300);assert len(fragen)==3 and pg.locator('#liste .zeile',has_text='Kakao').count()==0
+    antworte(True);chip.click();pg.wait_for_timeout(300);assert pg.locator('#liste .zeile',has_text='Kakao').count()==1
+    assert pg.inner_text('#version')==f'Version {V} · {STAND}'
+    pg.click('#reiter-rezepte');pg.wait_for_selector('#r-liste >> text=alles da')
+    pg.click('#reiter-vorrat');rein('Linsen','100','g');rein('Sahne','500','ml')
+    pg.click('#reiter-rezepte')
+    pg.evaluate("""async()=>{const db=await import('./js/db.js');const p=await db.produkte.alle();const id=async n=>(p.find(x=>x.name===n)??await db.produkte.neu({name:n,haushalt_id:'h'})).id;
+      const c=(await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')).createClient();
+      for(const [n,a,e,h] of [['Linsen',300,'g',null],['Sahne',200,'ml',null],['Mehl',1,'kg',null],['Lauch',2,'Stk','Stangen'],['Salz',null,null,'nach Geschmack']])
+        await c.from('rezept_zutaten').insert({rezept_id:'r1',produkt_id:await id(n),anzahl:a,einheit:e,hinweis:h})}""")
+    pg.click('#reiter-rezepte');pg.wait_for_selector('#r-liste >> text=3 fehlen')
+    pg.locator('#r-liste .artikel').click();t=pg.inner_text('#r-detail')
+    assert 'es fehlen 200 g' in t and 'im Vorrat' in t and 'steht auf der Liste: 3 Pkg' in t,t
+    k=pg.locator('#r-auf-liste');assert k.inner_text()=='2 auf die Einkaufsliste',k.inner_text()
+    pg.screenshot(path=os.path.join(BILDER,'rezept.png'),full_page=True)
+    pg.get_by_role('checkbox',name='Mehl').check();k.click();pg.wait_for_selector('text=3 auf der Einkaufsliste')
+    assert k.is_disabled() and pg.get_attribute('#r-quelle','href')=='https://example.invalid/x'
+    pg.click('#r-zurueck');assert pg.is_visible('#r-liste')
+    pg.click('#reiter-einkauf');pg.wait_for_timeout(300)
+    assert zeile('Linsen')=='200 g' and zeile('Lauch')=='2 Stk' and zeile('Mehl')=='4 Pkg'
+    pg.click('#logout');pg.wait_for_selector('#login:not([hidden])')
+    r=b.new_page();r.on('pageerror',lambda e:err.append(str(e)))
+    r.route('https://cdn.jsdelivr.net/**',lambda x:x.fulfill(body=STUB,content_type='text/javascript',headers={'access-control-allow-origin':'*'}))
+    r.goto('http://127.0.0.1:8765/index.html#type=recovery');r.wait_for_selector('#passwort-dialog[open]')
+    r.screenshot(path=os.path.join(BILDER,'passwort.png'));r.fill('#neues-passwort','testwert123');r.click('#passwort-neu button');r.wait_for_selector('#passwort-dialog:not([open])',state='attached')
+    assert r.evaluate('window.neu')=='testwert123'
+    r.goto('about:blank');r.goto('http://127.0.0.1:8765/index.html#error=access_denied');r.wait_for_selector('text=abgelaufen')
+    assert not err,err;print('UI_TEST_OK');b.close()

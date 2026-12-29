@@ -1,0 +1,93 @@
+# Übergabe
+
+Für einen neuen Chat oder eine neue Person: Stand, Entscheidungen und Arbeitsweise.
+Zuerst diese Datei lesen, dann `README.md` (Aufbau) und `BACKLOG.md` (offene Punkte).
+
+Das Repository ist öffentlich: keine Passwörter, Secret-Keys, E-Mail-Adressen
+oder Namen aus den Daten hier eintragen.
+
+## Stand (29.12.2026)
+
+- Version 0.9: Einkaufsliste, Vorratskammer, Rezepte
+- Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 006 eingespielt
+- Live: https://goe3x.github.io/Homezation/
+- Genutzt von zwei Personen in einem Haushalt ("Zuhause")
+- 16 Rezepte in der Datenbank
+- Andere Supabase-Projekte im selben Konto nicht anfassen
+
+## Arbeitsweise
+
+- Sprache Deutsch, kurze Antworten (Nutzung am iPhone)
+- Schrittweise bauen, jeden Schritt testen lassen
+- Geänderte Dateien einzeln als Dateien senden (kein ZIP, kein Code im Chat),
+  darüber das Verzeichnis im Repository nennen
+- Commit und Push macht der Besitzer selbst mit Working Copy
+- Zu jeder Fassung ein Commit-Kommentar zum Kopieren: Betreff (max. 50 Zeichen)
+  und erweiterter Kommentar, getrennt
+- Bei jeder Änderung an der App `js/version.js` erhöhen (nicht bei reinen
+  Datenbank- oder Doku-Änderungen)
+- Schemaänderungen als neue Datei in `supabase/migrations/`
+
+## Entscheidungen
+
+### Grundlegend
+- Neues Konzept statt der früheren React-Einkaufsliste; ohne Build-Schritt
+- "Haushalt" umfasst Einkauf, später Aufgaben und Ausgaben
+- Ausgaben nur als Überblick, keine Abrechnung
+- Aufgaben abwechselnd, können übernommen werden
+- Essensvorschläge nur aus eigenen Rezepten, keine KI
+
+### Einkauf
+- Gruppiert nach Geschäft, dann Kategorie
+- Bearbeiten durch Antippen des Namens (kein Stift-Symbol)
+- Einkaufsmodus je Geschäft zeigt auch "Egal wo"
+- Abgehaktes liegt im Wagen, bis "Bezahlt"
+- Doppelter Artikel: nachfragen (addieren oder ersetzen), umrechnen wo möglich;
+  das Geschäft ändert sich nie ungefragt
+
+### Vorrat
+- Genaue Mengen, gespeichert in Stk, Pkg, g oder ml
+- Gekauftes wird automatisch zugebucht (Datenbank-Trigger)
+- Steht etwas noch im Vorrat, wird vor dem Setzen auf die Liste gefragt
+
+### Rezepte
+- EL, TL, Prise, ohne Menge sowie Zehen, Zweige, Stiele, Scheiben, Blätter:
+  nur prüfen, ob vorhanden
+- "nach Geschmack" ist nicht vorausgewählt, ebenso was schon auf der Liste steht
+- Fleisch wird auf Wunsch durch vegetarischen Ersatz ersetzt (Hack, Filet, Chicken);
+  Fisch bleibt. Lachspäckchen ohne Bacon
+
+## Offen
+
+- Zubereitung unvollständig: "Wikingertopf" und "Paneer Korma"
+  (die PDFs waren abgeschnitten, Screenshots fehlen noch)
+- Prüfen, ob in Supabase die Registrierung ausgeschaltet ist
+  (Authentication, "Allow new users to sign up")
+- Prüfen, ob Site URL und Redirect URL auf die Live-Adresse zeigen
+- Angeboten, noch nicht entschieden: Rezepte in der App bearbeiten (Backlog 13),
+  ausführlichere Code-Kommentare
+
+## Rezept erfassen (ohne App)
+
+Vom Besitzer als PDF oder Link geschickt, per SQL eingetragen:
+
+1. Fehlende Artikel in `produkte` anlegen (Name je Haushalt eindeutig, ohne
+   Groß/Klein). Vorhandene Namen wiederverwenden.
+2. `rezepte`: name, portionen, anleitung. Anleitung in eigenen, knappen Worten,
+   am Ende "Ca. N Minuten. Quelle: <url>" (die App macht daraus den Link).
+3. `rezept_zutaten`: anzahl, einheit (Stk, Pkg, g, kg, ml, l, EL, TL, Prise
+   oder leer), hinweis.
+4. Anzahl der Zutaten mit der Vorlage vergleichen.
+
+`produkte.einheit` erlaubt nur Stk, Pkg, g, kg, ml, l oder leer.
+
+## Tests
+
+```
+node tests/mengen.test.mjs
+python3 tests/ui_test.py
+```
+
+Datenbank lokal (PostgreSQL 16, leere Datenbank): `tests/stub.sql`, dann alle
+Migrationen der Reihe nach, dann `supabase/tests/rls_test.sql` und
+`vorrat_test.sql`.

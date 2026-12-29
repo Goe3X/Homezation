@@ -38,7 +38,8 @@ js/mengen.js          Umrechnen und Addieren von Mengen
 js/views/einkauf.js   Ansicht Einkaufsliste
 js/views/vorrat.js    Ansicht Vorratskammer
 js/views/rezepte.js   Ansicht Rezepte
-supabase/             Migrationen, Setup und RLS-Test
+supabase/             Migrationen, Setup und Datenbanktests
+tests/                Tests für Mengenrechnung und Oberfläche
 ```
 
 Regel: Nur `js/db.js` spricht mit Supabase. Jede neue Ansicht bekommt eine
@@ -68,6 +69,8 @@ python3 -m http.server 8000
 ```
 
 Danach `http://localhost:8000` öffnen. Die App arbeitet dabei mit den echten Daten.
+
+Automatische Tests und Projektstand: siehe [UEBERGABE.md](UEBERGABE.md).
 
 ## Geplant
 
