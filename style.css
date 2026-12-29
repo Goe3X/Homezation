@@ -59,3 +59,14 @@ button:disabled { opacity: .45; }
 #r-gekocht { background: none; color: var(--akzent); }
 #r-anleitung { white-space: pre-line; }
 a { color: var(--akzent); }
+#p-kopf { display: flex; justify-content: space-between; align-items: center; }
+#p-kopf button { font-size: 1.5rem; padding: .2rem 1rem; }
+#p-tage .zeile label { flex: 1; min-width: 0; gap: .75rem; align-items: center; padding-right: 0; }
+#p-tage span { width: 5.5rem; flex: none; }
+#p-tage small { display: block; margin: 0; }
+#p-tage select { flex: 1; }
+#p-zutaten label { flex: 1; gap: .75rem; align-items: center; padding-right: 0; }
+#p-zutaten span { flex: 1; }
+#p-zutaten small { display: block; margin: 0; }
+#p-zutaten small.fehlt { opacity: 1; color: #c0392b; }
+#p-einkauf, #p-ok { width: 100%; margin-top: .75rem; }

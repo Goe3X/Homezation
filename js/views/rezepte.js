@@ -1,7 +1,8 @@
 // Ansicht "Rezepte": ansehen, mit dem Vorrat vergleichen, Fehlendes auf die Liste
 import * as db from '../db.js';
 import { $, einbauen, element, versuche } from '../ui.js';
-import { pruefe, abbuchung, addiere, anzeige } from '../mengen.js';
+import { abbuchung, anzeige } from '../mengen.js';
+import { vergleiche, statusText, aufListe, mengenText, packung, tag } from '../zutaten.js';
 
 // Oberfläche dieser Ansicht
 einbauen('rezepte', `
@@ -55,29 +56,9 @@ export async function laden() {
   zeichne();
 }
 
-const gleich = (a, b) => a.toLowerCase() === b.toLowerCase();
-const zahlText = (n) => Number(n).toLocaleString('de-AT');
-const mengenText = (m) => (m.anzahl == null ? '' : `${zahlText(m.anzahl)} ${m.einheit ?? ''}`.trim());
-const packung = (p) => p.packung_anzahl
-  ? { anzahl: Number(p.packung_anzahl), einheit: p.packung_einheit } : null;
-
 // Zutaten eines Rezepts samt Vergleich mit Vorrat und Einkaufsliste
-function pruefeRezept(rezeptId) {
-  return zutaten
-    .filter((z) => z.rezept_id === rezeptId)
-    .map((z) => {
-      const produkt = produkte.find((p) => p.id === z.produkt_id);
-      if (!produkt) return null;
-      const ergebnis = produkt.vorrat_fuehren
-        ? pruefe(z, vorrat.filter((v) => v.produkt_id === produkt.id), packung(produkt))
-        : { ...pruefe(z, [], packung(produkt)), status: 'ohne' };
-      const eintrag = artikel.find((a) => !a.erledigt_am && gleich(a.name, produkt.name));
-      const nachGeschmack = z.anzahl == null && /nach Geschmack/.test(z.hinweis ?? '');
-      const fehlt = ['fehlt', 'wenig'].includes(ergebnis.status);
-      return { ...z, ...ergebnis, produkt, eintrag, fehlt: fehlt && !nachGeschmack, nachGeschmack };
-    })
-    .filter(Boolean);
-}
+const pruefeRezept = (rezeptId) =>
+  vergleiche(zutaten.filter((z) => z.rezept_id === rezeptId), { produkte, vorrat, artikel });
 
 function zeigeDetail(ja) {
   $('r-detail').hidden = !ja;
@@ -110,18 +91,6 @@ function zeichne() {
 }
 
 const gewaehlt = (z) => auswahl.get(z.id) ?? (z.fehlt && !z.eintrag);
-
-function statusText(z) {
-  if (z.eintrag) {
-    const menge = mengenText(z.eintrag);
-    return 'steht auf der Liste' + (menge ? `: ${menge}` : '');
-  }
-  if (z.status === 'da') return 'im Vorrat';
-  if (z.status === 'wenig') return `zu wenig, es fehlen ${mengenText(anzeige(z.kauf))}`;
-  if (z.status === 'pruefen') return 'im Vorrat, Menge prüfen';
-  if (z.status === 'ohne') return 'wird nicht im Vorrat geführt';
-  return z.nachGeschmack ? 'nicht im Vorrat' : 'fehlt';
-}
 
 function zeichneRezept(rezept) {
   $('r-titel').textContent = rezept.name;
@@ -163,43 +132,17 @@ function zeichneKnopf(liste) {
   knopf.onclick = () => aufDieListe(gewaehlte.map((z) => z.id));
 }
 
-// Setzt eine Zutat auf die Liste. false = steht schon dort und ließ sich nicht addieren.
-async function setze(z, da) {
-  const menge = z.kauf.anzahl == null ? z.kauf : anzeige(z.kauf);
-  const werte = { anzahl: menge.anzahl, einheit: menge.anzahl == null ? null : menge.einheit };
-  if (!da) {
-    await db.artikel.neu({
-      ...werte, name: z.produkt.name, haushalt_id: haushaltId,
-      kategorie_id: z.produkt.kategorie_id ?? null, geschaeft_id: z.produkt.geschaeft_id ?? null,
-    });
-  } else if (da.erledigt_am) {
-    await db.artikel.aendern(da.id, { ...werte, menge: null, erledigt_am: null, wagen_geschaeft_id: null });
-  } else if (werte.anzahl != null) {
-    const summe = da.anzahl == null ? null : addiere(da, werte, da.einheit, packung(z.produkt));
-    if (summe == null) return false;
-    await db.artikel.aendern(da.id, { anzahl: summe });
-  }
-  return true;
-}
-
 async function aufDieListe(ids) {
   $('r-auf-liste').disabled = true; // kein doppeltes Antippen
-  const pruefen = [];
-  let gesetzt = 0;
+  let meldung = '';
   const ok = await versuche(async () => {
-    await laden(); // frisch, die Liste kann sich inzwischen geändert haben
+    await laden();
     const liste = pruefeRezept(offen).filter((z) => ids.includes(z.id));
-    for (const z of liste) {
-      const da = artikel.find((a) => gleich(a.name, z.produkt.name));
-      if (await setze(z, da)) gesetzt++;
-      else pruefen.push(z.produkt.name);
-      auswahl.set(z.id, false);
-    }
+    meldung = await aufListe(liste, haushaltId);
+    for (const z of liste) auswahl.set(z.id, false);
   });
   await versuche(laden);
-  if (!ok) return;
-  $('r-ergebnis').textContent = `${gesetzt} auf der Einkaufsliste.`
-    + (pruefen.length ? ` Schon vorhanden, bitte Menge prüfen: ${pruefen.join(', ')}.` : '');
+  if (ok) $('r-ergebnis').textContent = meldung;
 }
 
 // Was beim Kochen vom Vorrat abgeht, je Zutat
@@ -262,6 +205,8 @@ async function bucheAb(ids) {
       }
       anzahl++;
     }
+    // im Essensplan für heute als gekocht abhaken
+    if (anzahl) await db.plan.gekocht(offen, tag());
   });
   $('r-gekocht-dialog').close(); // auch bei Fehler, sonst verdeckt er die Meldung
   auswahl.clear();

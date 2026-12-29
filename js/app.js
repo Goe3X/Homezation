@@ -5,6 +5,7 @@ import { $, element, melde, versuche } from './ui.js';
 import * as einkauf from './views/einkauf.js';
 import * as vorrat from './views/vorrat.js';
 import * as rezepte from './views/rezepte.js';
+import * as plan from './views/plan.js';
 import { VERSION, STAND } from './version.js';
 
 $('version').textContent = `Version ${VERSION} · ${STAND}`;
@@ -14,6 +15,7 @@ const ansichten = {
   einkauf: { reiter: 'Einkauf', titel: 'Einkaufsliste', modul: einkauf },
   vorrat: { reiter: 'Vorrat', titel: 'Vorratskammer', modul: vorrat },
   rezepte: { reiter: 'Rezepte', titel: 'Rezepte', modul: rezepte },
+  plan: { reiter: 'Plan', titel: 'Essensplan', modul: plan },
 };
 function zeige(name) {
   melde('');
@@ -41,12 +43,14 @@ starteAuth((session) => versuche(async () => {
   einkauf.beende();
   vorrat.beende();
   rezepte.beende();
+  plan.beende();
   if (!userId) return;
   const haushaltId = await haushaltVon(userId);
   if (!haushaltId) return melde('Dieser Benutzer gehört zu keinem Haushalt.');
   await einkauf.starte(haushaltId);
   await vorrat.starte(haushaltId);
   await rezepte.starte(haushaltId);
+  await plan.starte(haushaltId);
 }));
 
 zeige('einkauf');
@@ -57,4 +61,5 @@ document.addEventListener('visibilitychange', () => {
   versuche(einkauf.laden);
   versuche(vorrat.laden);
   versuche(rezepte.laden);
+  versuche(plan.laden);
 });

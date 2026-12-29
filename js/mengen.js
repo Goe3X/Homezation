@@ -103,3 +103,37 @@ export function abbuchung(zutat, bestand, packung) {
   }
   return posten;
 }
+
+// Fasst die Zutaten mehrerer Gerichte je Artikel zusammen, damit der Vorrat nur einmal zählt.
+// packungVon(produktId) liefert die Packungsgröße. Nicht messbare Mengen (EL, Zehen, ...)
+// zählen nur, wenn es für den Artikel sonst keine Menge gibt.
+export function summiere(zutaten, packungVon) {
+  const artikel = new Map();
+  for (const z of zutaten) {
+    const a = artikel.get(z.produkt_id) ?? { mengen: [], ohne: [] };
+    artikel.set(z.produkt_id, a);
+    if (!istMessbar(z)) {
+      a.ohne.push(z);
+      continue;
+    }
+    const p = packungVon(z.produkt_id);
+    const neu = basis(Number(z.anzahl), z.einheit, p);
+    let passt = false;
+    for (const m of a.mengen) {
+      const wert = umrechnen(neu.anzahl, neu.einheit, m.einheit, p);
+      if (wert == null) continue;
+      m.anzahl = Math.round((m.anzahl + wert) * 100) / 100;
+      passt = true;
+      break;
+    }
+    if (!passt) a.mengen.push(neu);
+  }
+  return [...artikel].flatMap(([produkt_id, a]) => {
+    if (a.mengen.length) {
+      return a.mengen.map((m) => ({ id: `${produkt_id} ${m.einheit}`, produkt_id, ...m, hinweis: null }));
+    }
+    // "nach Geschmack" nur dann, wenn kein Gericht den Artikel fest braucht
+    const z = a.ohne.find((x) => !/nach Geschmack/.test(x.hinweis ?? '')) ?? a.ohne[0];
+    return [{ id: produkt_id, produkt_id, anzahl: null, einheit: null, hinweis: z.hinweis }];
+  });
+}

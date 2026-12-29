@@ -12,7 +12,6 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | 6 | Feature | Ausgaben mit Monatsübersicht, Summe nach dem Einkauf erfassen | 2 | offen |
 | 7 | Verbesserung | Reihenfolge der Kategorien je Geschäft | 3 | offen |
 | 8 | Verbesserung | Geschäfte und Kategorien umbenennen und löschen | 3 | offen |
-| 9 | Feature | Essensplan mit Vorschlägen aus den Vorräten, Fehlendes kommt auf die Liste (braucht 12) | 3 | offen |
 | 10 | Feature | Hilfeseite in der App für das Nicht-Offensichtliche | 3 | offen |
 | 13 | Feature | Rezepte in der App anlegen und bearbeiten, Portionen umrechnen | 3 | offen |
 | 14 | Feature | Einkauf auf Aktionen prüfen: wo gibt es das Produkt günstiger | 3 | offen |
@@ -37,3 +36,4 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | - | App-Icon für den Home-Bildschirm |
 | - | Rezepte ansehen, Fehlendes auf die Einkaufsliste setzen |
 | - | "Gekocht" bucht die Zutaten aus dem Vorrat ab |
+| 9 | Essensplan mit Vorschlägen aus den Vorräten, Fehlendes kommt auf die Liste |

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { umrechnen, ergaenze, addiere, pruefe, abbuchung } from '../js/mengen.js';
+import { umrechnen, ergaenze, addiere, pruefe, abbuchung, summiere } from '../js/mengen.js';
 const m=(anzahl,einheit)=>({anzahl,einheit}), p={anzahl:500,einheit:'g'};
 assert.equal(addiere(m(1,'kg'),m(500,'g'),'kg'),1.5);
 assert.equal(addiere(m(1,'kg'),m(500,'g'),'g'),1500);
@@ -29,4 +29,12 @@ assert.deepEqual(abbuchung(z(700,'g'),[v(1,1,'Pkg'),v(2,500,'g')],p),[{id:1,einh
 assert.deepEqual(abbuchung(z(200,'g'),[v(1,1,'Pkg')]),[]);
 assert.deepEqual(abbuchung(z(2,'EL'),[v(1,500,'ml')]),[]);
 assert.deepEqual(abbuchung(z(2,'Stk','Zehen'),[v(1,1,'Stk')]),[]);
+const wz=(produkt_id,anzahl,einheit,hinweis=null)=>({produkt_id,anzahl,einheit,hinweis});
+const sum=(...x)=>summiere(x,()=>p).map(({anzahl,einheit})=>[anzahl,einheit]);
+assert.deepEqual(sum(wz('a',300,'g'),wz('a',0.3,'kg')),[[600,'g']]);
+assert.deepEqual(sum(wz('a',1,'Pkg'),wz('a',200,'g')),[[700,'g']]);
+assert.deepEqual(sum(wz('a',2,'EL'),wz('a',100,'ml')),[[100,'ml']]);
+assert.deepEqual(sum(wz('a',2,'EL'),wz('a',1,'TL')),[[null,null]]);
+assert.equal(summiere([wz('a',null,null,'nach Geschmack'),wz('a',1,'Prise')],()=>null)[0].hinweis,null);
+assert.equal(summiere([wz('a',1,'Stk'),wz('a',100,'g')],()=>null).length,2);
 console.log('MENGEN_OK');

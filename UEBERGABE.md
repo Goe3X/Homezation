@@ -8,8 +8,8 @@ oder Namen aus den Daten hier eintragen.
 
 ## Stand (29.12.2026)
 
-- Version 0.11: Einkaufsliste, Vorratskammer, Rezepte
-- Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 006 eingespielt
+- Version 0.12: Einkaufsliste, Vorratskammer, Rezepte, Essensplan
+- Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 007 eingespielt
 - Live: https://goe3x.github.io/Homezation/
 - Genutzt von zwei Personen in einem Haushalt ("Zuhause")
 - 16 Rezepte in der Datenbank
@@ -60,6 +60,14 @@ oder Namen aus den Daten hier eintragen.
   Fisch bleibt. Lachspäckchen ohne Bacon
 - "Gekocht" zeigt vorher, was abgebucht wird (einzeln abwählbar); nur messbare
   Mengen, höchstens bis null; EL, TL und Gewürze bleiben unverändert
+
+### Essensplan
+- Sieben Tage ab heute, blätterbar; je Tag ein Rezept oder ein eigener Text
+- Auswahl sortiert nach Vorrat: was am wenigsten fehlt, steht oben
+- "Fehlendes auf die Einkaufsliste" zählt die Gerichte der Woche zusammen;
+  steht ein Artikel schon mit kleinerer Menge auf der Liste, wird aufgestockt
+- "Gekocht" bei einem Rezept hakt den heutigen Eintrag ab; er zählt dann nicht mehr
+- Portionen werden noch nicht umgerechnet
 
 ## Offen
 

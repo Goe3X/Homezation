@@ -62,6 +62,17 @@ export const rezepte = {
   zutaten: () => frage(client.from('rezept_zutaten').select('*')),
 };
 
+export const plan = {
+  alle: (ab) => frage(client.from('essensplan').select('*').gte('datum', ab)),
+  // ein Eintrag je Tag, ein vorhandener wird ersetzt
+  setze: (werte) => frage(client.from('essensplan').upsert(werte, { onConflict: 'haushalt_id,datum' })),
+  loeschen: (haushaltId, datum) => frage(client.from('essensplan').delete()
+    .eq('haushalt_id', haushaltId).eq('datum', datum)),
+  gekocht: (rezeptId, datum) => frage(client.from('essensplan')
+    .update({ gekocht_am: new Date().toISOString() }).eq('rezept_id', rezeptId).eq('datum', datum)),
+  beobachten: (fn) => beobachte('essensplan', fn),
+};
+
 // Geschäfte und Kategorien sind gleich aufgebaut
 const stammliste = (tabelle) => ({
   alle: () => frage(client.from(tabelle).select('id,name').order('name')),

@@ -1,6 +1,6 @@
 # Homezation
 
-Gemeinsame Haushalts-App: Einkaufsliste, Vorratskammer und Rezepte, später Aufgaben und Ausgaben.
+Gemeinsame Haushalts-App: Einkaufsliste, Vorratskammer, Rezepte und Essensplan, später Aufgaben und Ausgaben.
 Statische Web-App auf GitHub Pages, Daten in Supabase.
 
 ## Funktionen
@@ -21,6 +21,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Artikelstamm: Einheit, Kategorie, Geschäft und Packungsgröße je Artikel
 - Rezepte: Zutaten mit dem Vorrat vergleichen und Fehlendes auf die Einkaufsliste setzen
 - "Gekocht": verbrauchte Zutaten vom Vorrat abbuchen
+- Essensplan: Gerichte je Tag wählen und das Fehlende der Woche auf die Einkaufsliste setzen
 
 ## Aufbau
 
@@ -36,8 +37,10 @@ js/db.js              alle Zugriffe auf Supabase
 js/ui.js              Helfer für die Oberfläche, hängt Ansichten ein
 js/version.js         Versionsnummer, bei jeder Änderung erhöhen
 js/mengen.js          Umrechnen und Addieren von Mengen
+js/zutaten.js         Zutaten vergleichen und auf die Liste setzen
 js/views/einkauf.js   Ansicht Einkaufsliste
 js/views/vorrat.js    Ansicht Vorratskammer
+js/views/plan.js      Ansicht Essensplan
 js/views/rezepte.js   Ansicht Rezepte
 supabase/             Migrationen, Setup und Datenbanktests
 tests/                Tests für Mengenrechnung und Oberfläche

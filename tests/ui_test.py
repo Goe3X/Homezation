@@ -6,16 +6,17 @@ V, STAND = re.findall(r"'([^']+)'", open(os.path.join(APP, 'js/version.js'), enc
 BILDER = os.environ.get("BILDER") or tempfile.mkdtemp()
 from playwright.sync_api import sync_playwright
 STUB = r"""
-const T={rezepte:[{id:'r1',name:'Testsuppe',portionen:2,anleitung:'1. Kochen.\nQuelle: https://example.invalid/x'}],rezept_zutaten:[],vorrat:[],produkte:[],artikel:[],geschaefte:[],kategorien:[{id:'k1',name:'Obst & Gemüse'}],mitglieder:[{haushalt_id:'h',user_id:'u'}]};
+const T={essensplan:[],rezepte:[{id:'r1',name:'Testsuppe',portionen:2,anleitung:'1. Kochen.\nQuelle: https://example.invalid/x'}],rezept_zutaten:[],vorrat:[],produkte:[],artikel:[],geschaefte:[],kategorien:[{id:'k1',name:'Obst & Gemüse'}],mitglieder:[{haushalt_id:'h',user_id:'u'}]};
 let n=0,cb;
 function merke(r){let p=T.produkte.find(x=>x.name.toLowerCase()===r.name.toLowerCase());
  if(!p){p={id:'p'+(++n),name:r.name,vorrat_fuehren:true};T.produkte.push(p)}
  Object.assign(p,{einheit:r.einheit??p.einheit,kategorie_id:r.kategorie_id,geschaeft_id:r.geschaeft_id});r.produkt_id=p.id}
 function q(t){let op='sel',val,f=[],single=false;const o={
  select(){return o},order(){return o},single(){single=true;return o},
- eq(k,v){f.push([k,v]);return o},in(k,v){f.push([k,v]);return o},insert(v){op='ins';val=v;return o},update(v){op='upd';val=v;return o},delete(){op='del';return o},
- then(res){let m=T[t].filter(r=>f.every(([k,v])=>Array.isArray(v)?v.includes(r[k]):r[k]===v));
+ eq(k,v){f.push([k,v]);return o},gte(k,v){f.push([k,{ab:v}]);return o},upsert(v){op='ups';val=v;return o},in(k,v){f.push([k,v]);return o},insert(v){op='ins';val=v;return o},update(v){op='upd';val=v;return o},delete(){op='del';return o},
+ then(res){let m=T[t].filter(r=>f.every(([k,v])=>v&&v.ab?r[k]>=v.ab:Array.isArray(v)?v.includes(r[k]):r[k]===v));
   if(op==='ins'){const r={id:'id'+(++n),erstellt_am:String(n),...val};T[t].push(r);if(t==='artikel')merke(r);if(t==='produkte'){r.vorrat_fuehren=true;r.kategorie_id=null}m=[r]}
+  if(op==='ups'){const r=T[t].find(x=>x.datum===val.datum);if(r)Object.assign(r,val);else T[t].push({id:'id'+(++n),...val})}
   if(op==='upd')m.forEach(r=>{Object.assign(r,val);if(t==='artikel'&&'name' in val)merke(r)});
   if(op==='del')T[t]=T[t].filter(r=>!m.includes(r));
   res({data:structuredClone(single?m[0]:m),error:null})}};return o}
@@ -137,6 +138,24 @@ with sync_playwright() as p:
     pg.click('#r-zurueck');assert pg.is_visible('#r-liste')
     pg.click('#reiter-einkauf');pg.wait_for_timeout(300)
     assert zeile('Linsen')=='200 g' and zeile('Lauch')=='2 Stk' and zeile('Mehl')=='4 Pkg'
+    pg.click('#reiter-plan');pg.wait_for_selector('#p-tage .zeile')
+    assert pg.locator('#p-tage .zeile').count()==7 and pg.is_disabled('#p-frueher') and pg.inner_text('#titel')=='Essensplan'
+    pg.click('#p-einkauf');pg.wait_for_selector('#p-dialog[open]');assert 'noch kein Rezept' in pg.inner_text('#p-hinweis');pg.click('#p-abbrechen')
+    tage=pg.locator('#p-tage select')
+    tage.nth(0).select_option('r1');pg.wait_for_timeout(200);tage.nth(1).select_option('r1');pg.wait_for_timeout(200)
+    pg.once('dialog',lambda x:x.accept('Reste'));tage.nth(2).select_option('eigen');pg.wait_for_timeout(200)
+    assert [tage.nth(i).input_value() for i in range(3)]==['r1','r1','notiz']
+    pg.screenshot(path=os.path.join(BILDER,'plan.png'),full_page=True)
+    pg.click('#p-einkauf');pg.wait_for_selector('#p-dialog[open]');t=pg.inner_text('#p-zutaten')
+    assert '600 g Linsen' in t and 'steht auf der Liste: 200 g, es fehlen noch 400 g' in t and 'Salz' not in t,t
+    pg.screenshot(path=os.path.join(BILDER,'planliste.png'));pg.click('#p-ok');pg.wait_for_selector('text=auf der Einkaufsliste.')
+    pg.click('#p-einkauf');pg.wait_for_selector('#p-dialog[open]');t=pg.inner_text('#p-zutaten')
+    assert 'steht auf der Liste: 600 g' in t and 'noch' not in t,t;pg.click('#p-abbrechen')
+    pg.click('#reiter-rezepte');pg.locator('#r-liste .artikel').click();pg.click('#r-gekocht');pg.wait_for_selector('#r-gekocht-dialog[open]')
+    pg.click('#g-ok');pg.wait_for_selector('text=vom Vorrat abgebucht');pg.click('#reiter-plan');pg.wait_for_selector('#p-tage >> text=gekocht')
+    pg.click('#p-einkauf');pg.wait_for_selector('#p-dialog[open]');t=pg.inner_text('#p-zutaten');assert '300 g Linsen' in t,t;pg.click('#p-abbrechen')
+    tage.nth(0).select_option('');pg.wait_for_timeout(200);assert tage.nth(0).input_value()=='' and 'gekocht' not in pg.inner_text('#p-tage')
+    pg.click('#p-spaeter');assert tage.nth(1).input_value()=='';pg.click('#p-frueher');assert tage.nth(1).input_value()=='r1'
     pg.click('#logout');pg.wait_for_selector('#login:not([hidden])')
     r=b.new_page();r.on('pageerror',lambda e:err.append(str(e)))
     r.route('https://cdn.jsdelivr.net/**',lambda x:x.fulfill(body=STUB,content_type='text/javascript',headers={'access-control-allow-origin':'*'}))
