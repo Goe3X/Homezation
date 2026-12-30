@@ -6,13 +6,13 @@ Zuerst diese Datei lesen, dann `README.md` (Aufbau) und `BACKLOG.md` (offene Pun
 Das Repository ist öffentlich: keine Passwörter, Secret-Keys, E-Mail-Adressen
 oder Namen aus den Daten hier eintragen.
 
-## Stand (29.12.2026)
+## Stand (30.12.2026)
 
 - Version 0.14: Einkaufsliste, Vorratskammer, Rezepte, Essensplan, Einstellungen
 - Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 009 eingespielt
 - Live: https://goe3x.github.io/Homezation/
 - Genutzt von zwei Personen in einem Haushalt ("Zuhause")
-- 16 Rezepte in der Datenbank
+- 17 Rezepte in der Datenbank
 - Andere Supabase-Projekte im selben Konto nicht anfassen
 
 ## Arbeitsweise
@@ -90,6 +90,24 @@ oder Namen aus den Daten hier eintragen.
   abgezogen; am Einkaufstag Haltbares, am Kochtag bzw. davor Frisches; Artikel
   ohne Datum bei heute; spätere Tage nur Vorschau. Noch offen: ob spätere Tage
   schon abgehakt werden können
+
+## Grundkonzept: mehrere Haushalte und Kochbuch (noch nicht gebaut)
+
+Anlass: Freunde möchten die App nutzen. Die Trennung je Haushalt (`haushalt_id`,
+Row Level Security) ist schon vorhanden.
+
+- Stufe 1: Admin legt die Benutzer im Supabase-Dashboard an, ein SQL-Skript
+  erstellt Haushalt, Mitgliedschaften, Standard-Kategorien (inklusive Haken
+  "frisch") und Geschäfte. Vorher die Trennung mit zwei Haushalten testen
+- Stufe 2 (erst wenn sich Stufe 1 bewährt): Registrierung, "Haushalt anlegen"
+  (an einen vom Admin vergebenen Code gebunden) oder "Code eingeben"; eigener
+  Mailversand (SMTP), Konto und Daten löschen, Datenschutzhinweis
+- Kochbuch: eigener Bereich ohne Haushalt; alle Angemeldeten lesen, nur Admins
+  ändern (in der Datenbank geprüft). Admin übernimmt ein Rezept seines Haushalts
+  ins Kochbuch; ein Haushalt holt sich eine Kopie (kein Verknüpfen), fehlende
+  Produkte werden angelegt. Spätere Korrekturen erreichen Kopien nicht
+- Anleitungen aus fremden Quellen nur in eigenen Worten weitergeben
+- Freunden sagen, dass der Betreiber im Dashboard ihre Daten sehen kann
 
 ## Offen
 
