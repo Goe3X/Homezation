@@ -2,6 +2,7 @@
 import * as db from '../db.js';
 import { $, einbauen, element, melde, versuche, zahl } from '../ui.js';
 import { ergaenze, addiere, anzeige } from '../mengen.js';
+import { istFrisch, vergleiche, summen, mitListe, aufListe, hakenZeile, tag } from '../zutaten.js';
 
 // Oberfläche dieser Ansicht
 einbauen('einkauf', `
@@ -21,6 +22,12 @@ einbauen('einkauf', `
     <select id="kategorie" aria-label="Kategorie"></select>
     <button>Hinzufügen</button>
   </form>
+
+  <div id="frisch" hidden>
+    <h2 id="frisch-titel"></h2>
+    <div id="frisch-liste"></div>
+    <button type="button" id="frisch-ok"></button>
+  </div>
 
   <div id="liste"></div>
 
@@ -54,6 +61,7 @@ einbauen('einkauf', `
           <option>g</option><option>kg</option><option>ml</option><option>l</option><option>Stk</option>
         </select>
       </label>
+      <label class="breit haken"><input id="b-frisch" type="checkbox"> Frisch kaufen</label>
       <button type="button" id="b-abbrechen" class="leise">Abbrechen</button>
       <button>Speichern</button>
     </form>
@@ -78,6 +86,8 @@ einbauen('einkauf', `
 let haushaltId = null;
 let artikel = [], produkte = [], geschaefte = [], kategorien = [];
 let bearbeitet = null; // Artikel im Bearbeiten-Dialog
+let frisch = { gerichte: [], zutaten: [], vorrat: [], vortag: false };
+const frischWahl = new Map(); // selbst gesetzte Haken im Kasten
 
 // Gewähltes Geschäft im Einkaufsmodus ('' = Modus aus), je Gerät gemerkt
 const SCHLUESSEL = 'einkauf-bei';
@@ -97,20 +107,67 @@ export function beende() {
   $('liste').replaceChildren();
   $('chips').replaceChildren();
   $('wagen').hidden = true;
+  $('frisch').hidden = true;
+  frischWahl.clear();
   $('bearbeiten').close();
   $('doppelt').close();
 }
 
 export async function laden() {
   if (!haushaltId) return;
-  [artikel, produkte, geschaefte, kategorien] = await Promise.all([
+  let einstellungen, plan, rezeptZutaten, vorrat;
+  [artikel, produkte, geschaefte, kategorien, einstellungen, plan, rezeptZutaten, vorrat] = await Promise.all([
     db.artikel.alle(), db.produkte.alle(), db.geschaefte.alle(), db.kategorien.alle(),
+    db.einstellungen.laden(), db.plan.alle(tag()), db.rezepte.zutaten(), db.vorrat.alle(),
   ]);
+  const vortag = !!einstellungen.frisch_vortag;
+  // am Kochtag zählen die Gerichte von heute, am Vortag auch die von morgen
+  const bis = tag(vortag ? 1 : 0);
+  frisch = {
+    gerichte: plan.filter((p) => p.rezept_id && !p.gekocht_am && p.datum <= bis),
+    zutaten: rezeptZutaten, vorrat, vortag,
+  };
   $('vorschlaege').replaceChildren(...produkte.map((p) => new Option(p.name)));
   zeichneAuswahl($('geschaeft'), geschaefte, 'Geschäft');
   zeichneAuswahl($('kategorie'), kategorien, 'Kategorie');
   zeichneModus();
+  zeichneFrisch();
   zeichneListe();
+}
+
+// Was zu den heutigen (bzw. morgigen) Gerichten noch frisch zu besorgen ist
+function frischBedarf() {
+  return vergleiche(summen(frisch.gerichte, frisch.zutaten, produkte), { produkte, vorrat: frisch.vorrat, artikel })
+    .filter((z) => istFrisch(z.produkt, kategorien) && !z.nachGeschmack)
+    .map(mitListe)
+    .filter((z) => z.waehlen || (z.status === 'pruefen' && !z.eintrag));
+}
+
+function zeichneFrisch() {
+  const liste = frischBedarf();
+  $('frisch').hidden = !liste.length;
+  $('frisch-titel').textContent = frisch.vortag ? 'Frisch für heute und morgen' : 'Frisch für heute';
+  const gewaehlt = (z) => frischWahl.get(z.id) ?? z.waehlen;
+  const knopf = $('frisch-ok');
+  const zaehle = () => {
+    const n = liste.filter(gewaehlt).length;
+    knopf.textContent = n ? `${n} auf die Einkaufsliste` : 'Nichts ausgewählt';
+    knopf.disabled = !n;
+  };
+  $('frisch-liste').replaceChildren(...liste.map((z) => hakenZeile(z, gewaehlt(z), (an) => {
+    frischWahl.set(z.id, an);
+    zaehle();
+  })));
+  zaehle();
+  knopf.onclick = async () => {
+    knopf.disabled = true; // kein doppeltes Antippen
+    const ids = liste.filter(gewaehlt).map((z) => z.id);
+    await versuche(async () => {
+      await laden(); // frisch rechnen
+      await aufListe(frischBedarf().filter((z) => ids.includes(z.id)), haushaltId, { ausPlan: true });
+    });
+    await versuche(laden);
+  };
 }
 
 function zeichneAuswahl(select, eintraege, titel) {
@@ -265,6 +322,7 @@ function oeffne(a) {
   $('b-einheit').value = a.einheit ?? p?.einheit ?? 'Stk';
   $('b-packung').value = p?.packung_anzahl == null ? '' : String(p.packung_anzahl).replace('.', ',');
   $('b-packung-einheit').value = p?.packung_einheit ?? 'g';
+  $('b-frisch').checked = $('b-frisch').defaultChecked = !!p && istFrisch(p, kategorien);
   melde('');
   $('bearbeiten').showModal();
 }
@@ -297,6 +355,8 @@ $('aendern').onsubmit = async (ev) => {
     await db.produkte.aendern(neu.produkt_id, {
       packung_anzahl: packung,
       packung_einheit: packung ? $('b-packung-einheit').value : null,
+      // nur eine Änderung speichern, sonst gilt weiter die Kategorie
+      ...($('b-frisch').checked !== $('b-frisch').defaultChecked ? { frisch: $('b-frisch').checked } : {}),
     });
     await laden();
   });
