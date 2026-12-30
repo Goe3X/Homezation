@@ -85,6 +85,11 @@ oder Namen aus den Daten hier eintragen.
 
 ### Als Nächstes gewünscht
 - Kochmodus: Rezept aus der Wochenansicht öffnen und damit kochen
+- Tagesübersicht (erst nach Alltagstest von 0.14): in "Einkauf" umschalten auf
+  "Nächste Tage"; je Tag mit Einkauf nach Geschäft, aus dem Essensplan, Vorrat
+  abgezogen; am Einkaufstag Haltbares, am Kochtag bzw. davor Frisches; Artikel
+  ohne Datum bei heute; spätere Tage nur Vorschau. Noch offen: ob spätere Tage
+  schon abgehakt werden können
 
 ## Offen
 

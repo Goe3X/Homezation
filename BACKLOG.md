@@ -12,6 +12,7 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | 6 | Feature | Ausgaben mit Monatsübersicht, Summe nach dem Einkauf erfassen | 2 | offen |
 | 7 | Verbesserung | Reihenfolge der Kategorien je Geschäft | 3 | offen |
 | 8 | Verbesserung | Geschäfte und Kategorien umbenennen und löschen | 3 | offen |
+| 17 | Feature | Tagesübersicht "Nächste Tage": je Tag, was wo zu kaufen ist (nach Alltagstest von 0.14) | 2 | offen |
 | 16 | Feature | Kochmodus: Rezept aus der Wochenansicht öffnen und kochen | 1 | offen |
 | 10 | Feature | Hilfeseite in der App für das Nicht-Offensichtliche | 3 | offen |
 | 13 | Feature | Rezepte in der App anlegen und bearbeiten, Portionen umrechnen | 3 | offen |
