@@ -75,3 +75,13 @@ a { color: var(--akzent); }
 #w-liste span { flex: 1; }
 #w-liste small { display: block; margin: 0; }
 #w-ok { width: 100%; margin-top: .75rem; }
+#frisch { margin-top: 1rem; padding: 0 .75rem .75rem; border: 1px solid var(--akzent); border-radius: .75rem; }
+#frisch h2 { margin-top: .75rem; }
+#frisch label, #s-artikel label { flex: 1; gap: .75rem; align-items: center; padding-right: 0; }
+#frisch span { flex: 1; }
+#frisch small { display: block; margin: 0; }
+#frisch small.fehlt { opacity: 1; color: #c0392b; }
+#frisch-ok { width: 100%; margin-top: .75rem; }
+#aendern label.haken { display: flex; gap: .75rem; align-items: center; font-size: 1.0625rem; }
+#aendern label.haken input { width: 1.4rem; height: 1.4rem; accent-color: var(--akzent); }
+.einkaufen #frisch { margin-top: 0; margin-bottom: 1rem; }

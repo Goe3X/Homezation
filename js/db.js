@@ -81,7 +81,7 @@ export const einstellungen = {
 
 // Geschäfte und Kategorien sind gleich aufgebaut
 const stammliste = (tabelle) => ({
-  alle: () => frage(client.from(tabelle).select('id,name').order('name')),
+  alle: () => frage(client.from(tabelle).select('*').order('name')),
   neu: (werte) => frage(client.from(tabelle).insert(werte).select().single()),
 });
 export const geschaefte = stammliste('geschaefte');

@@ -1,6 +1,7 @@
 // Ansicht "Einstellungen": gilt für den ganzen Haushalt
 import * as db from '../db.js';
-import { $, einbauen, versuche } from '../ui.js';
+import { $, einbauen, element, versuche } from '../ui.js';
+import { istFrisch } from '../zutaten.js';
 
 // Oberfläche dieser Ansicht
 einbauen('einstellungen', `
@@ -15,7 +16,17 @@ einbauen('einstellungen', `
     </select>
   </div>
   <p class="leer">Die Woche im Essensplan beginnt an diesem Tag.</p>
+  <div class="erfassen">
+    <label class="breit" for="s-vortag">Frisches einkaufen</label>
+    <select id="s-vortag" class="breit">
+      <option value="">am Kochtag</option>
+      <option value="1">am Tag davor</option>
+    </select>
+  </div>
   <p id="s-ergebnis" role="status"></p>
+  <h2>Frisch kaufen</h2>
+  <p class="leer">Angehakt: erst zum Kochen. Ohne Haken: mit dem Wocheneinkauf.</p>
+  <div id="s-artikel"></div>
 `);
 
 let haushaltId = null;
@@ -27,12 +38,27 @@ export async function starte(id) {
 export function beende() {
   haushaltId = null;
   $('s-ergebnis').textContent = '';
+  $('s-artikel').replaceChildren();
 }
 
 export async function laden() {
   if (!haushaltId) return;
-  const werte = await db.einstellungen.laden();
+  const [werte, produkte, kategorien] = await Promise.all([
+    db.einstellungen.laden(), db.produkte.alle(), db.kategorien.alle(),
+  ]);
   $('s-einkaufstag').value = werte.einkaufstag ?? '';
+  $('s-vortag').value = werte.frisch_vortag ? '1' : '';
+  $('s-artikel').replaceChildren(...produkte.map((p) => {
+    const box = element('input');
+    box.type = 'checkbox';
+    box.checked = istFrisch(p, kategorien);
+    box.onchange = () => versuche(() => db.produkte.aendern(p.id, { frisch: box.checked }));
+    const label = element('label');
+    label.append(box, element('span', p.name));
+    const div = element('div', '', 'zeile');
+    div.append(label);
+    return div;
+  }));
   $('s-ergebnis').textContent = '';
 }
 
@@ -40,5 +66,11 @@ $('s-einkaufstag').onchange = async () => {
   const wert = $('s-einkaufstag').value;
   const ok = await versuche(() => db.einstellungen.speichern(
     { haushalt_id: haushaltId, einkaufstag: wert === '' ? null : Number(wert) }));
+  if (ok) $('s-ergebnis').textContent = 'Gespeichert.';
+};
+
+$('s-vortag').onchange = async () => {
+  const ok = await versuche(() => db.einstellungen.speichern(
+    { haushalt_id: haushaltId, frisch_vortag: $('s-vortag').value === '1' }));
   if (ok) $('s-ergebnis').textContent = 'Gespeichert.';
 };

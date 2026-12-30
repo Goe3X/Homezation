@@ -1,6 +1,7 @@
 // Gemeinsames für Rezepte und Essensplan: Zutaten vergleichen und auf die Liste setzen
 import * as db from './db.js';
-import { pruefe, addiere, anzeige } from './mengen.js';
+import { element } from './ui.js';
+import { pruefe, addiere, anzeige, summiere, umrechnen } from './mengen.js';
 
 export const gleich = (a, b) => a.toLowerCase() === b.toLowerCase();
 export const zahlText = (n) => Number(n).toLocaleString('de-AT');
@@ -81,4 +82,46 @@ export function tag(n = 0) {
   const d = new Date();
   d.setDate(d.getDate() + n);
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((t) => String(t).padStart(2, '0')).join('-');
+}
+
+// Frisch gekauft wird, was am Artikel so markiert ist, sonst gilt die Kategorie
+export const istFrisch = (produkt, kategorien) =>
+  produkt.frisch ?? kategorien.find((k) => k.id === produkt.kategorie_id)?.frisch ?? false;
+
+// Zutaten mehrerer geplanter Gerichte, je Artikel zusammengezählt
+export function summen(gerichte, zutaten, produkte) {
+  const alle = gerichte.flatMap((p) => zutaten.filter((z) => z.rezept_id === p.rezept_id));
+  return summiere(alle, (id) => {
+    const produkt = produkte.find((x) => x.id === id);
+    return produkt ? packung(produkt) : null;
+  });
+}
+
+// Steht der Artikel schon auf der Liste, zählt nur, was darüber hinaus noch fehlt.
+// Ergänzt waehlen (vorausgewählt) und text (Stand zur Anzeige).
+export function mitListe(z) {
+  if (!z.eintrag) return { ...z, waehlen: z.fehlt, text: statusText(z) };
+  const da = z.fehlt && z.anzahl != null && z.eintrag.anzahl != null
+    ? umrechnen(Number(z.eintrag.anzahl), z.eintrag.einheit, z.kauf.einheit, packung(z.produkt)) : null;
+  const rest = da == null ? 0 : Math.round((z.kauf.anzahl - da) * 100) / 100;
+  if (rest <= 0) return { ...z, waehlen: false, text: statusText(z) };
+  const ganz = ['Stk', 'Pkg'].includes(z.kauf.einheit) ? Math.ceil(rest - 0.001) : rest;
+  const kauf = { anzahl: ganz, einheit: z.kauf.einheit };
+  return { ...z, kauf, waehlen: true, text: `${statusText(z)}, es fehlen noch ${mengenText(anzeige(kauf))}` };
+}
+
+// Zeile mit Haken für eine Zutatenliste
+export function hakenZeile(z, angehakt, beiWechsel) {
+  const box = element('input');
+  box.type = 'checkbox';
+  box.checked = angehakt;
+  box.onchange = () => beiWechsel(box.checked);
+  const menge = z.anzahl == null ? '' : mengenText(anzeige(z));
+  const text = element('span', [menge, z.produkt.name].filter(Boolean).join(' '));
+  text.append(element('small', z.text, z.waehlen ? 'fehlt' : ''));
+  const label = element('label');
+  label.append(box, text);
+  const div = element('div', '', 'zeile');
+  div.append(label);
+  return div;
 }

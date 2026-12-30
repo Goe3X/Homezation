@@ -8,8 +8,8 @@ oder Namen aus den Daten hier eintragen.
 
 ## Stand (29.12.2026)
 
-- Version 0.13: Einkaufsliste, Vorratskammer, Rezepte, Essensplan, Einstellungen
-- Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 008 eingespielt
+- Version 0.14: Einkaufsliste, Vorratskammer, Rezepte, Essensplan, Einstellungen
+- Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 009 eingespielt
 - Live: https://goe3x.github.io/Homezation/
 - Genutzt von zwei Personen in einem Haushalt ("Zuhause")
 - 16 Rezepte in der Datenbank
@@ -75,11 +75,16 @@ oder Namen aus den Daten hier eintragen.
 - In der Datenbank (Tabelle `einstellungen`), gelten für den Haushalt; Zahnrad oben
 - Einkaufstag: Beginn der Planwoche
 
-### Als Nächstes: Frischeeinkauf (entschieden, noch nicht gebaut)
-- Wocheneinkauf am Einkaufstag enthält nur Haltbares
-- Frisches erscheint auf einer Tagesliste; frisch sind zunächst "Obst & Gemüse"
-  und "Fleisch & Fisch", je Artikel umstellbar
-- Einstellung: Frisches am Kochtag oder am Tag davor
+### Frischeeinkauf
+- Haken "Frisch kaufen" je Artikel (Artikeldialog oder Einstellungen); leer gilt
+  die Kategorie ("Obst & Gemüse", "Fleisch & Fisch"). Bewusst ein Haken, keine
+  Haltbarkeit in Tagen
+- Wochenknopf im Plan lässt Frisches weg (einzeln zuschaltbar)
+- In der Einkaufsliste erscheint "Frisch für heute"; Einstellung "am Tag davor"
+  nimmt auch die Gerichte von morgen
+
+### Als Nächstes gewünscht
+- Kochmodus: Rezept aus der Wochenansicht öffnen und damit kochen
 
 ## Offen
 

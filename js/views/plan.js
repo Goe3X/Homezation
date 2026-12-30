@@ -1,8 +1,8 @@
 // Ansicht "Essensplan": je Tag ein Gericht, Fehlendes für die Woche auf die Liste
 import * as db from '../db.js';
 import { $, einbauen, element, versuche } from '../ui.js';
-import { summiere, umrechnen, anzeige, ruecknahme } from '../mengen.js';
-import { vergleiche, statusText, aufListe, mengenText, packung, tag } from '../zutaten.js';
+import { ruecknahme } from '../mengen.js';
+import { vergleiche, aufListe, mengenText, packung, tag, summen, mitListe, istFrisch, hakenZeile } from '../zutaten.js';
 
 // Oberfläche dieser Ansicht
 einbauen('plan', `
@@ -31,7 +31,7 @@ einbauen('plan', `
 `);
 
 let haushaltId = null, abmelden = null;
-let plan = [], rezepte = [], zutaten = [], produkte = [], vorrat = [], artikel = [];
+let plan = [], rezepte = [], zutaten = [], produkte = [], vorrat = [], artikel = [], kategorien = [];
 let woche = 0; // 0 = laufende Woche
 let einkaufstag = null; // Wochentag, an dem die Planwoche beginnt (null = heute)
 
@@ -53,9 +53,9 @@ export function beende() {
 export async function laden() {
   if (!haushaltId) return;
   ({ einkaufstag = null } = await db.einstellungen.laden());
-  [plan, rezepte, zutaten, produkte, vorrat, artikel] = await Promise.all([
+  [plan, rezepte, zutaten, produkte, vorrat, artikel, kategorien] = await Promise.all([
     db.plan.alle(tag(beginn())), db.rezepte.alle(), db.rezepte.zutaten(),
-    db.produkte.alle(), db.vorrat.alle(), db.artikel.alle(),
+    db.produkte.alle(), db.vorrat.alle(), db.artikel.alle(), db.kategorien.alle(),
   ]);
   zeichne();
 }
@@ -131,19 +131,12 @@ async function waehle(datum, wert, bisher) {
   if (ok && bisher?.rezept_id && bisher.rezept_id !== werte?.rezept_id) frageRuecknahme();
 }
 
-// Zutaten aller Gerichte, die ab heute noch zu kochen sind
-function summen(gerichte) {
-  const alle = gerichte.flatMap((p) => zutaten.filter((z) => z.rezept_id === p.rezept_id));
-  return summiere(alle, (id) => {
-    const produkt = produkte.find((x) => x.id === id);
-    return produkt ? packung(produkt) : null;
-  });
-}
+// Gerichte, die ab heute noch zu kochen sind
 const zuKochen = () => plan.filter((p) => p.rezept_id && !p.gekocht_am && p.datum >= tag());
 
 // Was der Plan auf die Liste gesetzt hat und jetzt nicht mehr braucht
 function ueberzaehlig() {
-  const bedarf = vergleiche(summen(zuKochen()), { produkte, vorrat, artikel: [] })
+  const bedarf = vergleiche(summen(zuKochen(), zutaten, produkte), { produkte, vorrat, artikel: [] })
     .filter((z) => z.status !== 'da');
   return artikel
     .filter((a) => !a.erledigt_am && !a.wagen_geschaeft_id && (a.aus_plan || a.plan_anzahl != null))
@@ -201,23 +194,16 @@ async function nimmZurueck(ids) {
 }
 $('w-nein').onclick = () => $('p-weg').close();
 
-// Steht der Artikel schon auf der Liste, zählt nur, was darüber hinaus noch fehlt
-function mitListe(z) {
-  if (!z.eintrag) return { ...z, waehlen: z.fehlt, text: statusText(z) };
-  const da = z.fehlt && z.anzahl != null && z.eintrag.anzahl != null
-    ? umrechnen(Number(z.eintrag.anzahl), z.eintrag.einheit, z.kauf.einheit, packung(z.produkt)) : null;
-  const rest = da == null ? 0 : Math.round((z.kauf.anzahl - da) * 100) / 100;
-  if (rest <= 0) return { ...z, waehlen: false, text: statusText(z) };
-  const ganz = ['Stk', 'Pkg'].includes(z.kauf.einheit) ? Math.ceil(rest - 0.001) : rest;
-  const kauf = { anzahl: ganz, einheit: z.kauf.einheit };
-  return { ...z, kauf, waehlen: true, text: `${statusText(z)}, es fehlen noch ${mengenText(anzeige(kauf))}` };
-}
-
 // Alle Zutaten der geplanten, noch nicht gekochten Gerichte der Woche
 function bedarf() {
   const woche7 = tage();
   const gerichte = zuKochen().filter((p) => woche7.includes(p.datum));
-  return { gerichte: gerichte.length, liste: vergleiche(summen(gerichte), { produkte, vorrat, artikel }).map(mitListe) };
+  const liste = vergleiche(summen(gerichte, zutaten, produkte), { produkte, vorrat, artikel })
+    .map(mitListe)
+    // Frisches nur auf Wunsch: es wird erst zum Kochen gekauft
+    .map((z) => (istFrisch(z.produkt, kategorien)
+      ? { ...z, waehlen: false, text: `frisch, kommt zum Kochen · ${z.text}` } : z));
+  return { gerichte: gerichte.length, liste };
 }
 
 $('p-einkauf').onclick = async () => {
@@ -234,19 +220,9 @@ $('p-einkauf').onclick = async () => {
     knopf.disabled = !n;
   };
   $('p-zutaten').replaceChildren(...offen.map((z) => {
-    const box = element('input');
-    box.type = 'checkbox';
-    box.checked = z.waehlen;
-    box.onchange = zaehle;
-    haken.set(z.id, box);
-    const menge = z.anzahl == null ? '' : mengenText(anzeige(z));
-    const text = element('span', [menge, z.produkt.name].filter(Boolean).join(' '));
-    text.append(element('small', z.text, z.waehlen ? 'fehlt' : ''));
-    const label = element('label');
-    label.append(box, text);
-    const div = element('div', '', 'zeile');
-    div.append(label);
-    return div;
+    const zeile = hakenZeile(z, z.waehlen, zaehle);
+    haken.set(z.id, zeile.querySelector('input'));
+    return zeile;
   }));
   $('p-hinweis').textContent = !gerichte ? 'Für diese Woche ist noch kein Rezept geplant.'
     : !offen.length ? 'Alles für diese Woche ist da.' : '';
