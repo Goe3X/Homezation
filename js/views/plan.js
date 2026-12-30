@@ -2,7 +2,7 @@
 import * as db from '../db.js';
 import { $, einbauen, element, versuche } from '../ui.js';
 import { ruecknahme } from '../mengen.js';
-import { vergleiche, aufListe, mengenText, packung, tag, summen, mitListe, istFrisch, hakenZeile } from '../zutaten.js';
+import { vergleiche, aufListe, mengenText, packung, tag, summen, mitListe, istFrisch, hakenZeile, portionsWahl } from '../zutaten.js';
 
 // Oberfläche dieser Ansicht
 einbauen('plan', `
@@ -109,8 +109,28 @@ function zeichne() {
     feld.setAttribute('aria-label', datumText(datum, { weekday: 'long', ...kurz }));
     const div = element('div', '', 'zeile');
     div.append(label);
+    const rezept = rezepte.find((r) => r.id === eintrag?.rezept_id);
+    if (rezept?.portionen) {
+      const menge = element('select', '', 'portionen');
+      const bisher = Number(eintrag.portionen ?? rezept.portionen);
+      portionsWahl(menge, bisher);
+      menge.setAttribute('aria-label', `Portionen ${datumText(datum, { weekday: 'long', ...kurz })}`);
+      menge.disabled = !!eintrag.gekocht_am;
+      menge.onchange = () => aenderePortionen(eintrag, Number(menge.value), bisher);
+      div.append(element('span', '×', 'mal'), menge);
+    }
     return div;
   }));
+}
+
+async function aenderePortionen(eintrag, portionen, bisher) {
+  $('p-ergebnis').textContent = '';
+  const ok = await versuche(() => db.plan.setze({
+    haushalt_id: haushaltId, datum: eintrag.datum, rezept_id: eintrag.rezept_id, notiz: null, portionen,
+  }));
+  await versuche(laden);
+  // weniger Portionen: passt die Liste noch? Mehr holt der Knopf darunter nach.
+  if (ok && portionen < bisher) frageRuecknahme();
 }
 
 async function waehle(datum, wert, bisher) {
@@ -124,7 +144,7 @@ async function waehle(datum, wert, bisher) {
   else if (wert) werte = { rezept_id: wert, notiz: null };
 
   const ok = await versuche(() => werte
-    ? db.plan.setze({ ...werte, haushalt_id: haushaltId, datum, gekocht_am: null })
+    ? db.plan.setze({ ...werte, haushalt_id: haushaltId, datum, gekocht_am: null, portionen: null })
     : db.plan.loeschen(haushaltId, datum));
   await versuche(laden);
   // Gericht getauscht oder entfernt: passt die Liste noch?
@@ -136,7 +156,7 @@ const zuKochen = () => plan.filter((p) => p.rezept_id && !p.gekocht_am && p.datu
 
 // Was der Plan auf die Liste gesetzt hat und jetzt nicht mehr braucht
 function ueberzaehlig() {
-  const bedarf = vergleiche(summen(zuKochen(), zutaten, produkte), { produkte, vorrat, artikel: [] })
+  const bedarf = vergleiche(summen(zuKochen(), zutaten, produkte, rezepte), { produkte, vorrat, artikel: [] })
     .filter((z) => z.status !== 'da');
   return artikel
     .filter((a) => !a.erledigt_am && !a.wagen_geschaeft_id && (a.aus_plan || a.plan_anzahl != null))
@@ -198,7 +218,7 @@ $('w-nein').onclick = () => $('p-weg').close();
 function bedarf() {
   const woche7 = tage();
   const gerichte = zuKochen().filter((p) => woche7.includes(p.datum));
-  const liste = vergleiche(summen(gerichte, zutaten, produkte), { produkte, vorrat, artikel })
+  const liste = vergleiche(summen(gerichte, zutaten, produkte, rezepte), { produkte, vorrat, artikel })
     .map(mitListe)
     // Frisches nur auf Wunsch: es wird erst zum Kochen gekauft
     .map((z) => (istFrisch(z.produkt, kategorien)

@@ -15,10 +15,9 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | 17 | Feature | Tagesübersicht "Nächste Tage": je Tag, was wo zu kaufen ist (nach Alltagstest von 0.14) | 2 | offen |
 | 16 | Feature | Kochmodus: Rezept aus der Wochenansicht öffnen und kochen | 1 | offen |
 | 10 | Feature | Hilfeseite in der App für das Nicht-Offensichtliche | 3 | offen |
-| 13 | Feature | Rezepte in der App anlegen und bearbeiten, Portionen umrechnen | 3 | offen |
+| 13 | Feature | Rezepte in der App anlegen und bearbeiten | 3 | offen |
 | 14 | Feature | Einkauf auf Aktionen prüfen: wo gibt es das Produkt günstiger | 3 | offen |
 | 18 | Feature | Weitere Haushalte, Stufe 1: Skript für neuen Haushalt mit Standard-Kategorien und Geschäften, Trennung mit zwei Haushalten testen | 2 | offen |
-| 20 | Feature | Kochbuch für alle Haushalte, gepflegt vom Admin | 2 | offen |
 | 19 | Feature | Weitere Haushalte, Stufe 2: selbst registrieren, Haushalt anlegen oder per Code beitreten | 3 | offen |
 
 ## Erledigt
@@ -43,3 +42,5 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | - | "Gekocht" bucht die Zutaten aus dem Vorrat ab |
 | 9 | Essensplan mit Vorschlägen aus den Vorräten, Fehlendes kommt auf die Liste |
 | 15 | Frischeeinkauf: Wochenliste für Haltbares, Tagesliste für Frisches |
+| 20 | Kochbuch für alle Haushalte, gepflegt vom Admin |
+| - | Portionen je Tag wählen (0,5er-Schritte), Mengen werden umgerechnet |

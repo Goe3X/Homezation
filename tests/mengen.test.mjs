@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { umrechnen, ergaenze, addiere, pruefe, abbuchung, summiere, ruecknahme } from '../js/mengen.js';
+import { umrechnen, ergaenze, addiere, pruefe, abbuchung, summiere, ruecknahme, skaliere } from '../js/mengen.js';
 const m=(anzahl,einheit)=>({anzahl,einheit}), p={anzahl:500,einheit:'g'};
 assert.equal(addiere(m(1,'kg'),m(500,'g'),'kg'),1.5);
 assert.equal(addiere(m(1,'kg'),m(500,'g'),'g'),1500);
@@ -46,4 +46,7 @@ assert.equal(ruecknahme(li(2,'Stk',null,false),[]),null);
 assert.deepEqual(ruecknahme(li(null,null,null),[]),{loeschen:true});
 assert.equal(ruecknahme(li(null,null,null,false),[]),null);
 assert.equal(ruecknahme(li(4,'Stk',4),[m(100,'g')]),null);
+assert.deepEqual(skaliere([m(400,'g'),m(1,'Stk'),m(null,null)],1.5,3),[m(200,'g'),m(0.5,'Stk'),m(null,null)]);
+assert.deepEqual(skaliere([m(400,'g')],null,3),[m(400,'g')]);
+assert.deepEqual(skaliere([m(400,'g')],2,null),[m(400,'g')]);
 console.log('MENGEN_OK');

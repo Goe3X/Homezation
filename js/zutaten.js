@@ -1,7 +1,7 @@
 // Gemeinsames für Rezepte und Essensplan: Zutaten vergleichen und auf die Liste setzen
 import * as db from './db.js';
 import { element } from './ui.js';
-import { pruefe, addiere, anzeige, summiere, umrechnen } from './mengen.js';
+import { pruefe, addiere, anzeige, summiere, umrechnen, skaliere } from './mengen.js';
 
 export const gleich = (a, b) => a.toLowerCase() === b.toLowerCase();
 export const zahlText = (n) => Number(n).toLocaleString('de-AT');
@@ -88,9 +88,22 @@ export function tag(n = 0) {
 export const istFrisch = (produkt, kategorien) =>
   produkt.frisch ?? kategorien.find((k) => k.id === produkt.kategorie_id)?.frisch ?? false;
 
-// Zutaten mehrerer geplanter Gerichte, je Artikel zusammengezählt
-export function summen(gerichte, zutaten, produkte) {
-  const alle = gerichte.flatMap((p) => zutaten.filter((z) => z.rezept_id === p.rezept_id));
+// Auswahlfeld für Portionen in halben Schritten
+export function portionsWahl(feld, wert) {
+  feld.replaceChildren(...Array.from({ length: 24 }, (_, i) => {
+    const n = (i + 1) / 2;
+    const o = element('option', zahlText(n));
+    o.value = n;
+    return o;
+  }));
+  feld.value = Number(wert);
+}
+
+// Zutaten mehrerer geplanter Gerichte, auf die geplanten Portionen umgerechnet
+// und je Artikel zusammengezählt
+export function summen(gerichte, zutaten, produkte, rezepte) {
+  const alle = gerichte.flatMap((p) => skaliere(zutaten.filter((z) => z.rezept_id === p.rezept_id),
+    p.portionen, rezepte.find((r) => r.id === p.rezept_id)?.portionen));
   return summiere(alle, (id) => {
     const produkt = produkte.find((x) => x.id === id);
     return produkt ? packung(produkt) : null;

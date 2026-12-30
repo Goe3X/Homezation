@@ -115,17 +115,17 @@ export function beende() {
 
 export async function laden() {
   if (!haushaltId) return;
-  let einstellungen, plan, rezeptZutaten, vorrat;
-  [artikel, produkte, geschaefte, kategorien, einstellungen, plan, rezeptZutaten, vorrat] = await Promise.all([
+  let einstellungen, plan, rezeptZutaten, vorrat, rezepte;
+  [artikel, produkte, geschaefte, kategorien, einstellungen, plan, rezeptZutaten, vorrat, rezepte] = await Promise.all([
     db.artikel.alle(), db.produkte.alle(), db.geschaefte.alle(), db.kategorien.alle(),
-    db.einstellungen.laden(), db.plan.alle(tag()), db.rezepte.zutaten(), db.vorrat.alle(),
+    db.einstellungen.laden(), db.plan.alle(tag()), db.rezepte.zutaten(), db.vorrat.alle(), db.rezepte.alle(),
   ]);
   const vortag = !!einstellungen.frisch_vortag;
   // am Kochtag zählen die Gerichte von heute, am Vortag auch die von morgen
   const bis = tag(vortag ? 1 : 0);
   frisch = {
     gerichte: plan.filter((p) => p.rezept_id && !p.gekocht_am && p.datum <= bis),
-    zutaten: rezeptZutaten, vorrat, vortag,
+    zutaten: rezeptZutaten, vorrat, vortag, rezepte,
   };
   $('vorschlaege').replaceChildren(...produkte.map((p) => new Option(p.name)));
   zeichneAuswahl($('geschaeft'), geschaefte, 'Geschäft');
@@ -137,7 +137,7 @@ export async function laden() {
 
 // Was zu den heutigen (bzw. morgigen) Gerichten noch frisch zu besorgen ist
 function frischBedarf() {
-  return vergleiche(summen(frisch.gerichte, frisch.zutaten, produkte), { produkte, vorrat: frisch.vorrat, artikel })
+  return vergleiche(summen(frisch.gerichte, frisch.zutaten, produkte, frisch.rezepte), { produkte, vorrat: frisch.vorrat, artikel })
     .filter((z) => istFrisch(z.produkt, kategorien) && !z.nachGeschmack)
     .map(mitListe)
     .filter((z) => z.waehlen || (z.status === 'pruefen' && !z.eintrag));

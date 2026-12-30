@@ -1,20 +1,29 @@
-// Ansicht "Rezepte": ansehen, mit dem Vorrat vergleichen, Fehlendes auf die Liste
+// Ansicht "Rezepte": eigene Rezepte (mit dem Vorrat vergleichen, Fehlendes auf die
+// Liste) und das gemeinsame Kochbuch
 import * as db from '../db.js';
 import { $, einbauen, element, versuche } from '../ui.js';
-import { abbuchung, anzeige } from '../mengen.js';
-import { vergleiche, statusText, aufListe, mengenText, packung, tag } from '../zutaten.js';
+import { abbuchung, anzeige, skaliere } from '../mengen.js';
+import { vergleiche, statusText, aufListe, mengenText, packung, tag, portionsWahl } from '../zutaten.js';
 
 // Oberfläche dieser Ansicht
 einbauen('rezepte', `
+  <div id="r-wahl">
+    <button type="button" id="r-eigene">Unsere</button>
+    <button type="button" id="r-kochbuch">Kochbuch</button>
+  </div>
   <div id="r-liste"></div>
   <div id="r-detail" hidden>
     <button type="button" id="r-zurueck" class="leise">‹ Alle Rezepte</button>
     <h2 id="r-titel"></h2>
     <p id="r-portionen"></p>
+    <label id="r-wahl-portionen">Portionen <select id="r-menge"></select></label>
     <h3>Zutaten</h3>
     <div id="r-zutaten"></div>
     <button type="button" id="r-auf-liste"></button>
     <button type="button" id="r-gekocht">Gekocht</button>
+    <button type="button" id="r-ins-buch" class="leise" hidden></button>
+    <button type="button" id="r-holen" hidden></button>
+    <button type="button" id="r-entfernen" class="leise" hidden>Aus dem Kochbuch entfernen</button>
     <p id="r-ergebnis" role="status"></p>
     <h3>Zubereitung</h3>
     <p id="r-anleitung"></p>
@@ -32,7 +41,11 @@ einbauen('rezepte', `
 
 let haushaltId = null;
 let rezepte = [], zutaten = [], produkte = [], vorrat = [], artikel = [];
+let buchRezepte = [], buchZutaten = [], admin = false;
+let imBuch = false; // Kochbuch statt eigener Rezepte
 let offen = null; // id des angezeigten Rezepts
+let plan = [];
+let portionen = null; // selbst gewählt für das angezeigte Rezept
 const auswahl = new Map(); // selbst gesetzte Haken je Zutat
 
 export async function starte(id) {
@@ -40,7 +53,8 @@ export async function starte(id) {
 }
 
 export function beende() {
-  haushaltId = offen = null;
+  haushaltId = offen = portionen = null;
+  imBuch = admin = false;
   auswahl.clear();
   $('r-gekocht-dialog').close();
   $('r-liste').replaceChildren();
@@ -50,52 +64,96 @@ export function beende() {
 
 export async function laden() {
   if (!haushaltId) return;
-  [rezepte, zutaten, produkte, vorrat, artikel] = await Promise.all([
+  [rezepte, zutaten, produkte, vorrat, artikel, buchRezepte, buchZutaten, admin, plan] = await Promise.all([
     db.rezepte.alle(), db.rezepte.zutaten(), db.produkte.alle(), db.vorrat.alle(), db.artikel.alle(),
+    db.kochbuch.alle(), db.kochbuch.zutaten(), db.kochbuch.binAdmin(), db.plan.alle(tag()),
   ]);
   zeichne();
 }
 
+// Selbst gewählt, sonst wie für heute geplant, sonst wie im Rezept
+function portionenFuer(rezeptId) {
+  if (rezeptId === offen && portionen) return portionen;
+  const heute = plan.find((p) => p.datum === tag() && p.rezept_id === rezeptId);
+  return Number(heute?.portionen ?? rezepte.find((r) => r.id === rezeptId)?.portionen) || null;
+}
+
 // Zutaten eines Rezepts samt Vergleich mit Vorrat und Einkaufsliste
-const pruefeRezept = (rezeptId) =>
-  vergleiche(zutaten.filter((z) => z.rezept_id === rezeptId), { produkte, vorrat, artikel });
+const pruefeRezept = (rezeptId) => vergleiche(
+  skaliere(zutaten.filter((z) => z.rezept_id === rezeptId), portionenFuer(rezeptId),
+    rezepte.find((r) => r.id === rezeptId)?.portionen),
+  { produkte, vorrat, artikel });
 
 function zeigeDetail(ja) {
   $('r-detail').hidden = !ja;
   $('r-liste').hidden = ja;
+  $('r-wahl').hidden = ja;
 }
 
+const gleicherName = (liste, name) => liste.find((r) => r.name.toLowerCase() === name.toLowerCase());
+
 function zeichne() {
-  const rezept = rezepte.find((r) => r.id === offen);
+  const rezept = (imBuch ? buchRezepte : rezepte).find((r) => r.id === offen);
   zeigeDetail(!!rezept);
+  $('r-eigene').setAttribute('aria-pressed', !imBuch);
+  $('r-kochbuch').setAttribute('aria-pressed', imBuch);
   if (rezept) return zeichneRezept(rezept);
   offen = null;
-  $('r-liste').replaceChildren(...rezepte.map((r) => {
-    const anzahl = pruefeRezept(r.id).filter((z) => z.fehlt).length;
+  $('r-liste').replaceChildren(...(imBuch ? buchRezepte : rezepte).map((r) => {
+    let status;
+    if (imBuch) status = gleicherName(rezepte, r.name) ? 'bei euch' : '';
+    else {
+      const anzahl = pruefeRezept(r.id).filter((z) => z.fehlt).length;
+      status = anzahl === 0 ? 'alles da' : anzahl === 1 ? '1 fehlt' : `${anzahl} fehlen`;
+    }
     const knopf = element('button', '', 'artikel');
     knopf.type = 'button';
-    knopf.append(element('span', r.name), element('small',
-      anzahl === 0 ? 'alles da' : anzahl === 1 ? '1 fehlt' : `${anzahl} fehlen`));
-    knopf.onclick = () => {
-      offen = r.id;
-      auswahl.clear();
-      $('r-ergebnis').textContent = '';
-      zeichne();
-      scrollTo(0, 0);
-    };
+    knopf.append(element('span', r.name), element('small', status));
+    knopf.onclick = () => oeffne(r.id);
     const div = element('div', '', 'zeile');
     div.append(knopf);
     return div;
   }));
-  if (!rezepte.length) $('r-liste').append(element('p', 'Noch keine Rezepte.', 'leer'));
+  if (!$('r-liste').children.length) {
+    $('r-liste').append(element('p', imBuch ? 'Das Kochbuch ist noch leer.' : 'Noch keine Rezepte.', 'leer'));
+  }
+}
+
+function oeffne(id, meldung = '') {
+  offen = id;
+  portionen = null;
+  auswahl.clear();
+  $('r-ergebnis').textContent = meldung;
+  zeichne();
+  scrollTo(0, 0);
 }
 
 const gewaehlt = (z) => auswahl.get(z.id) ?? (z.fehlt && !z.eintrag);
 
 function zeichneRezept(rezept) {
   $('r-titel').textContent = rezept.name;
-  $('r-portionen').textContent = rezept.portionen ? `Für ${rezept.portionen} Portionen` : '';
+  const waehlbar = !imBuch && !!rezept.portionen;
+  $('r-portionen').textContent = !waehlbar && rezept.portionen ? `Für ${rezept.portionen} Portionen` : '';
+  $('r-wahl-portionen').hidden = !waehlbar;
+  if (waehlbar) portionsWahl($('r-menge'), portionenFuer(rezept.id));
 
+  for (const id of ['r-auf-liste', 'r-gekocht']) $(id).hidden = imBuch;
+  $('r-ins-buch').hidden = imBuch || !admin;
+  $('r-holen').hidden = !imBuch;
+  $('r-entfernen').hidden = !imBuch || !admin;
+  if (imBuch) zeichneBuchRezept(rezept);
+  else zeichneEigenes(rezept);
+
+  const [anleitung, quelle] = (rezept.anleitung ?? '').split('Quelle:');
+  $('r-anleitung').textContent = anleitung.trim();
+  const url = quelle?.trim();
+  $('r-quelle').parentElement.hidden = !url?.startsWith('https://');
+  if (url?.startsWith('https://')) $('r-quelle').href = url;
+}
+
+function zeichneEigenes(rezept) {
+  $('r-ins-buch').textContent = gleicherName(buchRezepte, rezept.name)
+    ? 'Im Kochbuch aktualisieren' : 'Ins Kochbuch';
   const liste = pruefeRezept(rezept.id);
   $('r-zutaten').replaceChildren(...liste.map((z) => {
     const haken = element('input');
@@ -115,12 +173,15 @@ function zeichneRezept(rezept) {
     return div;
   }));
   zeichneKnopf(liste);
+}
 
-  const [anleitung, quelle] = (rezept.anleitung ?? '').split('Quelle:');
-  $('r-anleitung').textContent = anleitung.trim();
-  const url = quelle?.trim();
-  $('r-quelle').parentElement.hidden = !url?.startsWith('https://');
-  if (url?.startsWith('https://')) $('r-quelle').href = url;
+function zeichneBuchRezept(rezept) {
+  $('r-zutaten').replaceChildren(...buchZutaten.filter((z) => z.rezept_id === rezept.id).map((z) =>
+    element('p', [mengenText(z), z.produkt].filter(Boolean).join(' ')
+      + (z.hinweis ? ` (${z.hinweis})` : ''), 'zeile')));
+  const da = !!gleicherName(rezepte, rezept.name);
+  $('r-holen').textContent = da ? 'Schon bei euren Rezepten' : 'Zu unseren Rezepten';
+  $('r-holen').disabled = da;
 }
 
 function zeichneKnopf(liste) {
@@ -215,6 +276,50 @@ async function bucheAb(ids) {
   $('r-ergebnis').textContent = `${anzahl} ${anzahl === 1 ? 'Zutat' : 'Zutaten'} vom Vorrat abgebucht.`;
 }
 $('g-abbrechen').onclick = () => $('r-gekocht-dialog').close();
+
+function wechsle(buch) {
+  imBuch = buch;
+  offen = null;
+  zeichne();
+  versuche(laden);
+}
+$('r-eigene').onclick = () => wechsle(false);
+$('r-kochbuch').onclick = () => wechsle(true);
+
+$('r-ins-buch').onclick = async () => {
+  const rezept = rezepte.find((r) => r.id === offen);
+  const da = gleicherName(buchRezepte, rezept.name);
+  if (da && !confirm(`"${rezept.name}" im Kochbuch durch eure Fassung ersetzen?`)) return;
+  $('r-ins-buch').disabled = true; // kein doppeltes Antippen
+  const ok = await versuche(() => db.kochbuch.aufnehmen(rezept.id));
+  $('r-ins-buch').disabled = false;
+  await versuche(laden);
+  if (ok) $('r-ergebnis').textContent = da ? 'Im Kochbuch aktualisiert.' : 'Ins Kochbuch übernommen.';
+};
+
+$('r-holen').onclick = async () => {
+  $('r-holen').disabled = true;
+  let neu;
+  const ok = await versuche(async () => { neu = await db.kochbuch.uebernehmen(offen, haushaltId); });
+  if (ok) imBuch = false;
+  await versuche(laden);
+  if (ok) oeffne(neu, 'Zu euren Rezepten hinzugefügt.');
+};
+
+$('r-entfernen').onclick = async () => {
+  const rezept = buchRezepte.find((r) => r.id === offen);
+  if (!confirm(`"${rezept.name}" aus dem Kochbuch entfernen? Kopien in den Haushalten bleiben.`)) return;
+  if (!(await versuche(() => db.kochbuch.loeschen(rezept.id)))) return;
+  offen = null;
+  await versuche(laden);
+};
+
+$('r-menge').onchange = () => {
+  portionen = Number($('r-menge').value);
+  auswahl.clear();
+  $('r-ergebnis').textContent = '';
+  zeichne();
+};
 
 $('r-zurueck').onclick = () => {
   offen = null;

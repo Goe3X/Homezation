@@ -62,6 +62,16 @@ export const rezepte = {
   zutaten: () => frage(client.from('rezept_zutaten').select('*')),
 };
 
+// Für alle Haushalte; ändern dürfen nur Admins (prüft die Datenbank)
+export const kochbuch = {
+  alle: () => frage(client.from('kochbuch_rezepte').select('*').order('name')),
+  zutaten: () => frage(client.from('kochbuch_zutaten').select('*')),
+  binAdmin: () => frage(client.rpc('bin_admin')),
+  aufnehmen: (rezeptId) => frage(client.rpc('ins_kochbuch', { p_rezept: rezeptId })),
+  uebernehmen: (id, haushaltId) => frage(client.rpc('kochbuch_uebernehmen', { p_rezept: id, p_haushalt: haushaltId })),
+  loeschen: (id) => frage(client.from('kochbuch_rezepte').delete().eq('id', id)),
+};
+
 export const plan = {
   alle: (ab) => frage(client.from('essensplan').select('*').gte('datum', ab)),
   // ein Eintrag je Tag, ein vorhandener wird ersetzt

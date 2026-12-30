@@ -20,8 +20,10 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Nachfrage, wenn etwas auf die Liste soll, das noch im Vorrat ist
 - Artikelstamm: Einheit, Kategorie, Geschäft und Packungsgröße je Artikel
 - Rezepte: Zutaten mit dem Vorrat vergleichen und Fehlendes auf die Einkaufsliste setzen
+- Kochbuch für alle Haushalte: Admins nehmen Rezepte auf, jeder Haushalt holt sich eine Kopie
 - "Gekocht": verbrauchte Zutaten vom Vorrat abbuchen
 - Essensplan: Gerichte je Tag wählen und das Fehlende der Woche auf die Einkaufsliste setzen
+- Portionen je Tag in halben Schritten, Mengen werden umgerechnet
 - Planänderung: Zutaten wieder von der Liste nehmen
 - Frischeeinkauf: Frisches erst am Kochtag (oder am Tag davor) besorgen
 - Einstellungen: Tag des Wocheneinkaufs, Zeitpunkt und Artikel für Frisches
@@ -59,8 +61,10 @@ in `js/app.js`. `index.html` bleibt dabei unverändert.
 1. Supabase-Projekt in einer EU-Region anlegen.
 2. Unter Authentication die Registrierung ausschalten und die Benutzer anlegen.
 3. Die Dateien in `supabase/migrations/` der Reihe nach im SQL Editor ausführen.
-4. `supabase/tests/rls_test.sql` und `vorrat_test.sql` ausführen. Ohne Fehlermeldung ist der Test bestanden.
+4. `supabase/tests/rls_test.sql` und `vorrat_test.sql`, `plan_test.sql`, `kochbuch_test.sql` ausführen. Ohne Fehlermeldung ist der Test bestanden.
 5. `supabase/setup_haushalt.sql` mit den eigenen Adressen ausführen.
+   Für die Kochbuch-Pflege den Admin eintragen:
+   `insert into private.admins select id from auth.users where email = '<adresse>';`
 6. URL und Publishable Key in `config.js` eintragen.
 7. GitHub Pages aktivieren: Branch `main`, Ordner `/ (root)`.
 

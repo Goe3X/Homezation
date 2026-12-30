@@ -43,9 +43,9 @@ dialog h2 { margin-top: 0; }
 #doppelt-form p { margin: 0; }
 #doppelt-form label { display: grid; gap: .25rem; }
 button:disabled { opacity: .45; }
-#reiter { display: flex; gap: .5rem; margin-bottom: 1rem; }
-#reiter button { flex: 1; background: none; color: inherit; border-color: var(--linie); }
-#reiter button[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+#r-wahl, #reiter { display: flex; gap: .5rem; margin-bottom: 1rem; }
+#r-wahl button, #reiter button { flex: 1; background: none; color: inherit; border-color: var(--linie); }
+#r-wahl button[aria-pressed="true"], #reiter button[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
 .erfassen { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .erfassen .breit { grid-column: 1 / -1; }
 .erfassen h2 { margin: 0; }
@@ -85,3 +85,8 @@ a { color: var(--akzent); }
 #aendern label.haken { display: flex; gap: .75rem; align-items: center; font-size: 1.0625rem; }
 #aendern label.haken input { width: 1.4rem; height: 1.4rem; accent-color: var(--akzent); }
 .einkaufen #frisch { margin-top: 0; margin-bottom: 1rem; }
+#r-zutaten p.zeile { margin: 0; padding: .6rem 0; }
+#r-ins-buch, #r-entfernen, #r-holen { width: 100%; margin-top: .5rem; }
+#p-tage .mal { width: auto; padding: 0 .35rem; opacity: .65; }
+#p-tage select.portionen { flex: none; width: 4.2rem; }
+#r-wahl-portionen { display: flex; gap: .75rem; align-items: center; }

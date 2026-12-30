@@ -19,6 +19,12 @@ begin
     raise exception 'leerer Eintrag';
   exception when check_violation then null;
   end;
+  update public.essensplan set portionen = 2.5 where haushalt_id = h and rezept_id = r;
+  begin
+    update public.essensplan set portionen = 2.3 where haushalt_id = h and rezept_id = r;
+    raise exception 'ungültige Portionen';
+  exception when check_violation then null;
+  end;
   delete from public.rezepte where id = r;
   assert (select count(*) from public.essensplan where haushalt_id = h) = 1, 'Rezept gelöscht';
   assert not has_table_privilege('anon', 'public.essensplan', 'select'), 'anon darf lesen';

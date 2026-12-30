@@ -6,7 +6,7 @@ V, STAND = re.findall(r"'([^']+)'", open(os.path.join(APP, 'js/version.js'), enc
 BILDER = os.environ.get("BILDER") or tempfile.mkdtemp()
 from playwright.sync_api import sync_playwright
 STUB = r"""
-const T={essensplan:[],einstellungen:[],rezepte:[{id:'r1',name:'Testsuppe',portionen:2,anleitung:'1. Kochen.\nQuelle: https://example.invalid/x'}],rezept_zutaten:[],vorrat:[],produkte:[],artikel:[],geschaefte:[],kategorien:[{id:'k1',name:'Obst & Gemüse'}],mitglieder:[{haushalt_id:'h',user_id:'u'}]};
+const T={kochbuch_rezepte:[],kochbuch_zutaten:[],essensplan:[],einstellungen:[],rezepte:[{id:'r1',name:'Testsuppe',portionen:2,anleitung:'1. Kochen.\nQuelle: https://example.invalid/x'}],rezept_zutaten:[],vorrat:[],produkte:[],artikel:[],geschaefte:[],kategorien:[{id:'k1',name:'Obst & Gemüse'}],mitglieder:[{haushalt_id:'h',user_id:'u'}]};
 let n=0,cb;
 function merke(r){let p=T.produkte.find(x=>x.name.toLowerCase()===r.name.toLowerCase());
  if(!p){p={id:'p'+(++n),name:r.name,vorrat_fuehren:true};T.produkte.push(p)}
@@ -20,7 +20,13 @@ function q(t){let op='sel',val,f=[],single=false;const o={
   if(op==='upd')m.forEach(r=>{Object.assign(r,val);if(t==='artikel'&&'name' in val)merke(r)});
   if(op==='del')T[t]=T[t].filter(r=>!m.includes(r));
   res({data:structuredClone(single?m[0]:m),error:null})}};return o}
-export function createClient(){const s={user:{id:'u'}};return{from:q,
+const F={bin_admin:()=>true,
+ ins_kochbuch({p_rezept}){const r=T.rezepte.find(x=>x.id===p_rezept);let k=T.kochbuch_rezepte.find(x=>x.name===r.name);if(!k){k={id:'b'+(++n)};T.kochbuch_rezepte.push(k)}
+  Object.assign(k,{name:r.name,portionen:r.portionen,anleitung:r.anleitung});T.kochbuch_zutaten=T.kochbuch_zutaten.filter(z=>z.rezept_id!==k.id);
+  for(const z of T.rezept_zutaten.filter(z=>z.rezept_id===r.id))T.kochbuch_zutaten.push({...z,id:'bz'+(++n),rezept_id:k.id,produkt:T.produkte.find(p=>p.id===z.produkt_id).name});return k.id},
+ kochbuch_uebernehmen({p_rezept}){const k=T.kochbuch_rezepte.find(x=>x.id===p_rezept);const r={id:'r'+(++n),name:k.name,portionen:k.portionen,anleitung:k.anleitung};T.rezepte.push(r);
+  for(const z of T.kochbuch_zutaten.filter(z=>z.rezept_id===k.id))T.rezept_zutaten.push({...z,id:'z'+(++n),rezept_id:r.id,produkt_id:T.produkte.find(p=>p.name===z.produkt).id});return r.id}};
+export function createClient(){const s={user:{id:'u'}};return{from:q,async rpc(f,a){return{data:F[f](a),error:null}},
  auth:{onAuthStateChange(c){cb=c;location.hash.includes('recovery')?c('PASSWORD_RECOVERY',s):c('INIT',null)},async updateUser(v){window.neu=v.password;return{}},async signInWithPassword(){cb('IN',s);return{}},signOut(){cb('OUT',null)}},
  channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){}}}
 """
@@ -141,7 +147,7 @@ with sync_playwright() as p:
     pg.click('#reiter-plan');pg.wait_for_selector('#p-tage .zeile')
     assert pg.locator('#p-tage .zeile').count()==7 and pg.is_disabled('#p-frueher') and pg.inner_text('#titel')=='Essensplan'
     pg.click('#p-einkauf');pg.wait_for_selector('#p-dialog[open]');assert 'noch kein Rezept' in pg.inner_text('#p-hinweis');pg.click('#p-abbrechen')
-    tage=pg.locator('#p-tage select')
+    tage=pg.locator('#p-tage select:not(.portionen)')
     tage.nth(0).select_option('r1');pg.wait_for_timeout(200);tage.nth(1).select_option('r1');pg.wait_for_timeout(200)
     pg.once('dialog',lambda x:x.accept('Reste'));tage.nth(2).select_option('eigen');pg.wait_for_timeout(200)
     assert [tage.nth(i).input_value() for i in range(3)]==['r1','r1','notiz']
@@ -164,6 +170,22 @@ with sync_playwright() as p:
     assert 'Linsen' in t and 'bleiben 200 g' in t and 'Lauch' in t and 'bleiben 2 Stk' in t and 'Mehl' not in t,t
     pg.screenshot(path=os.path.join(BILDER,'weg.png'));pg.click('#w-ok');pg.wait_for_selector('text=auf der Einkaufsliste angepasst')
     pg.click('#reiter-einkauf');pg.wait_for_timeout(300);assert zeile('Linsen')=='200 g' and zeile('Lauch')=='2 Stk'
+    # Portionen je Tag: Menge wird umgerechnet, weniger nimmt von der Liste
+    menge=pg.locator('#p-tage select.portionen')
+    pg.click('#reiter-plan');pg.wait_for_selector('#p-tage .zeile')
+    tage.nth(0).select_option('r1');pg.wait_for_timeout(300)
+    assert menge.count()==1 and menge.first.input_value()=='2'
+    menge.first.select_option('3');pg.wait_for_timeout(300);assert menge.first.input_value()=='3'
+    pg.click('#p-einkauf');pg.wait_for_selector('#p-dialog[open]');t=pg.inner_text('#p-zutaten');assert '450 g Linsen' in t,t;pg.click('#p-abbrechen')
+    pg.screenshot(path=os.path.join(BILDER,'portionen.png'),full_page=True)
+    pg.click('#reiter-rezepte')
+    if pg.is_visible('#r-zurueck'): pg.click('#r-zurueck')
+    pg.locator('#r-liste .artikel').click();assert pg.input_value('#r-menge')=='3'
+    pg.select_option('#r-menge','0.5');assert '75 g Linsen' in pg.inner_text('#r-zutaten'),pg.inner_text('#r-zutaten')
+    pg.screenshot(path=os.path.join(BILDER,'rezeptportionen.png'),full_page=True);pg.click('#r-zurueck')
+    pg.click('#reiter-plan');pg.wait_for_timeout(300);tage.nth(0).select_option('');pg.wait_for_timeout(400)
+    if pg.is_visible('#p-weg'): pg.click('#w-nein')
+    assert menge.count()==0
     # Einkaufstag gilt für den Beginn der Planwoche
     import datetime
     morgen=(datetime.date.today()+datetime.timedelta(days=1)).isoweekday()%7
@@ -191,6 +213,23 @@ with sync_playwright() as p:
     pg.locator('#liste .artikel',has_text='Lauch').click();assert not pg.is_checked('#b-frisch');pg.click('#b-abbrechen')
     pg.click('#zahnrad');pg.wait_for_timeout(200);pg.select_option('#s-vortag','1');pg.wait_for_selector('text=Gespeichert')
     pg.screenshot(path=os.path.join(BILDER,'einstellungen.png'),full_page=True)
+    # Kochbuch: aufnehmen, ansehen, zurückholen, entfernen
+    pg.click('#reiter-rezepte')
+    if pg.is_visible('#r-zurueck'): pg.click('#r-zurueck')
+    pg.click('#r-kochbuch');pg.wait_for_selector('text=Das Kochbuch ist noch leer.')
+    pg.click('#r-eigene');pg.locator('#r-liste .artikel').click();assert pg.inner_text('#r-ins-buch')=='Ins Kochbuch' and not pg.is_visible('#r-holen')
+    pg.click('#r-ins-buch');pg.wait_for_selector('text=Ins Kochbuch übernommen.');assert pg.inner_text('#r-ins-buch')=='Im Kochbuch aktualisieren'
+    pg.click('#r-zurueck');pg.click('#r-kochbuch');assert 'bei euch' in pg.inner_text('#r-liste')
+    pg.locator('#r-liste .artikel').click();t=pg.inner_text('#r-detail');assert '300 g Linsen' in t and pg.is_disabled('#r-holen'),t
+    assert not pg.is_visible('#r-auf-liste') and not pg.is_visible('#r-gekocht') and not pg.is_visible('#r-ins-buch')
+    pg.screenshot(path=os.path.join(BILDER,'kochbuch.png'),full_page=True)
+    # Haushalt ohne dieses Rezept
+    pg.evaluate("""async()=>{const c=(await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')).createClient();await c.from('rezepte').delete().eq('id','r1')}""")
+    pg.click('#r-zurueck');pg.click('#r-kochbuch');pg.wait_for_timeout(200);pg.locator('#r-liste .artikel').click();pg.click('#r-holen')
+    pg.wait_for_selector('text=Zu euren Rezepten hinzugefügt.');assert pg.is_visible('#r-auf-liste') and pg.get_attribute('#r-eigene','aria-pressed')=='true'
+    pg.click('#r-zurueck');pg.click('#r-kochbuch');pg.locator('#r-liste .artikel').click()
+    pg.once('dialog',lambda d:d.accept());pg.click('#r-entfernen');pg.wait_for_selector('text=Das Kochbuch ist noch leer.')
+    pg.screenshot(path=os.path.join(BILDER,'kochbuchleer.png'))
     pg.click('#logout');pg.wait_for_selector('#login:not([hidden])')
     r=b.new_page();r.on('pageerror',lambda e:err.append(str(e)))
     r.route('https://cdn.jsdelivr.net/**',lambda x:x.fulfill(body=STUB,content_type='text/javascript',headers={'access-control-allow-origin':'*'}))

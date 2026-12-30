@@ -161,3 +161,12 @@ export function ruecknahme(eintrag, bedarf, packung) {
   const anzahl = Math.round((selbst + neu) * 100) / 100;
   return anzahl > 0 ? { anzahl, plan_anzahl: neu || null } : { loeschen: true };
 }
+
+// Rechnet Zutaten auf andere Portionen um. basis = Portionen laut Rezept;
+// fehlt eine der beiden Angaben, bleibt alles wie es ist.
+export function skaliere(zutaten, portionen, basis) {
+  const faktor = portionen && basis ? Number(portionen) / Number(basis) : 1;
+  if (faktor === 1) return zutaten;
+  return zutaten.map((z) => (z.anzahl == null ? z
+    : { ...z, anzahl: Math.max(Math.round(Number(z.anzahl) * faktor * 100) / 100, 0.01) }));
+}

@@ -8,8 +8,8 @@ oder Namen aus den Daten hier eintragen.
 
 ## Stand (30.12.2026)
 
-- Version 0.14: Einkaufsliste, Vorratskammer, Rezepte, Essensplan, Einstellungen
-- Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 009 eingespielt
+- Version 0.16: Einkaufsliste, Vorratskammer, Rezepte mit Kochbuch, Essensplan, Einstellungen
+- Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 011 eingespielt
 - Live: https://goe3x.github.io/Homezation/
 - Genutzt von zwei Personen in einem Haushalt ("Zuhause")
 - 17 Rezepte in der Datenbank
@@ -67,7 +67,10 @@ oder Namen aus den Daten hier eintragen.
 - "Fehlendes auf die Einkaufsliste" zählt die Gerichte der Woche zusammen;
   steht ein Artikel schon mit kleinerer Menge auf der Liste, wird aufgestockt
 - "Gekocht" bei einem Rezept hakt den heutigen Eintrag ab; er zählt dann nicht mehr
-- Portionen werden noch nicht umgerechnet
+- Portionen je Tag in halben Schritten (0,5 bis 12), Vorgabe laut Rezept; Wochenliste,
+  "Frisch für heute", Rücknahme und "Gekocht" rechnen damit. Im Rezept selbst
+  wählbar, vorbelegt mit dem heutigen Planwert. Weniger Portionen: nachfragen, was
+  von der Liste soll; mehr: "Fehlendes auf die Einkaufsliste" stockt auf
 - Gericht getauscht oder entfernt: nachfragen und nur den Anteil von der Liste
   nehmen, den der Plan-Knopf gesetzt hat; Wagen und selbst Eingetragenes bleiben
 
@@ -91,7 +94,7 @@ oder Namen aus den Daten hier eintragen.
   ohne Datum bei heute; spätere Tage nur Vorschau. Noch offen: ob spätere Tage
   schon abgehakt werden können
 
-## Grundkonzept: mehrere Haushalte und Kochbuch (noch nicht gebaut)
+## Grundkonzept: mehrere Haushalte (noch nicht gebaut) und Kochbuch (gebaut)
 
 Anlass: Freunde möchten die App nutzen. Die Trennung je Haushalt (`haushalt_id`,
 Row Level Security) ist schon vorhanden.
@@ -102,7 +105,8 @@ Row Level Security) ist schon vorhanden.
 - Stufe 2 (erst wenn sich Stufe 1 bewährt): Registrierung, "Haushalt anlegen"
   (an einen vom Admin vergebenen Code gebunden) oder "Code eingeben"; eigener
   Mailversand (SMTP), Konto und Daten löschen, Datenschutzhinweis
-- Kochbuch: eigener Bereich ohne Haushalt; alle Angemeldeten lesen, nur Admins
+- Kochbuch (seit 0.15, Umschaltung "Unsere | Kochbuch"; Admins stehen in
+  `private.admins`, Eintrag per SQL): eigener Bereich ohne Haushalt; alle Angemeldeten lesen, nur Admins
   ändern (in der Datenbank geprüft). Admin übernimmt ein Rezept seines Haushalts
   ins Kochbuch; ein Haushalt holt sich eine Kopie (kein Verknüpfen), fehlende
   Produkte werden angelegt. Spätere Korrekturen erreichen Kopien nicht
@@ -142,4 +146,4 @@ python3 tests/ui_test.py
 
 Datenbank lokal (PostgreSQL 16, leere Datenbank): `tests/stub.sql`, dann alle
 Migrationen der Reihe nach, dann `supabase/tests/rls_test.sql` und
-`vorrat_test.sql`.
+`vorrat_test.sql`, `plan_test.sql` und `kochbuch_test.sql`.
