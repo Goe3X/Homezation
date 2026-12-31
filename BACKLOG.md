@@ -19,6 +19,7 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | 14 | Feature | Einkauf auf Aktionen prüfen: wo gibt es das Produkt günstiger | 3 | offen |
 | 18 | Feature | Weitere Haushalte, Stufe 1: Skript für neuen Haushalt mit Standard-Kategorien und Geschäften, Trennung mit zwei Haushalten testen | 2 | offen |
 | 19 | Feature | Weitere Haushalte, Stufe 2: selbst registrieren, Haushalt anlegen oder per Code beitreten | 3 | offen |
+| 21 | Feature | Kassenbon beim Bezahlen einscannen: Summe und Positionen erfassen (passt zu 6 Ausgaben) | 3 | offen |
 
 ## Erledigt
 
