@@ -11,10 +11,15 @@ einbauen('rezepte', `
     <button type="button" id="r-eigene">Unsere</button>
     <button type="button" id="r-kochbuch">Kochbuch</button>
   </div>
+  <div id="r-filter">
+    <button type="button" id="r-veg" aria-pressed="false">Vegetarisch</button>
+    <button type="button" id="r-schnell" aria-pressed="false">Bis 30 Min.</button>
+  </div>
   <div id="r-liste"></div>
   <div id="r-detail" hidden>
     <button type="button" id="r-zurueck" class="leise">‹ Alle Rezepte</button>
     <h2 id="r-titel"></h2>
+    <p id="r-merkmale"></p>
     <p id="r-portionen"></p>
     <label id="r-wahl-portionen">Portionen <select id="r-menge"></select></label>
     <h3>Zutaten</h3>
@@ -39,7 +44,12 @@ einbauen('rezepte', `
   </dialog>
 `);
 
+// Reihenfolge der Überschriften; die Datenbank lässt nur diese Werte zu
+const ARTEN = ['Nudeln', 'Fisch', 'Pfanne', 'Eintopf & Curry', 'Aus dem Ofen', 'Süßes & Frühstück'];
+const SCHNELL = 30; // Minuten
+
 let haushaltId = null;
+let nurVeg = false, nurSchnell = false;
 let rezepte = [], zutaten = [], produkte = [], vorrat = [], artikel = [];
 let buchRezepte = [], buchZutaten = [], admin = false;
 let imBuch = false; // Kochbuch statt eigener Rezepte
@@ -54,7 +64,7 @@ export async function starte(id) {
 
 export function beende() {
   haushaltId = offen = portionen = null;
-  imBuch = admin = false;
+  imBuch = admin = nurVeg = nurSchnell = false;
   auswahl.clear();
   $('r-gekocht-dialog').close();
   $('r-liste').replaceChildren();
@@ -88,6 +98,7 @@ function zeigeDetail(ja) {
   $('r-detail').hidden = !ja;
   $('r-liste').hidden = ja;
   $('r-wahl').hidden = ja;
+  $('r-filter').hidden = ja;
 }
 
 const gleicherName = (liste, name) => liste.find((r) => r.name.toLowerCase() === name.toLowerCase());
@@ -99,24 +110,39 @@ function zeichne() {
   $('r-kochbuch').setAttribute('aria-pressed', imBuch);
   if (rezept) return zeichneRezept(rezept);
   offen = null;
-  $('r-liste').replaceChildren(...(imBuch ? buchRezepte : rezepte).map((r) => {
-    let status;
-    if (imBuch) status = gleicherName(rezepte, r.name) ? 'bei euch' : '';
-    else {
-      const anzahl = pruefeRezept(r.id).filter((z) => z.fehlt).length;
-      status = anzahl === 0 ? 'alles da' : anzahl === 1 ? '1 fehlt' : `${anzahl} fehlen`;
-    }
-    const knopf = element('button', '', 'artikel');
-    knopf.type = 'button';
-    knopf.append(element('span', r.name), element('small', status));
-    knopf.onclick = () => oeffne(r.id);
-    const div = element('div', '', 'zeile');
-    div.append(knopf);
-    return div;
+  zeichneListe();
+}
+
+function zeichneListe() {
+  $('r-veg').setAttribute('aria-pressed', nurVeg);
+  $('r-schnell').setAttribute('aria-pressed', nurSchnell);
+  const alle = imBuch ? buchRezepte : rezepte;
+  const passend = alle.filter((r) => (!nurVeg || r.vegetarisch) && (!nurSchnell || (r.dauer && r.dauer <= SCHNELL)));
+  // je Kategorie eine Überschrift, Rezepte ohne Kategorie am Ende
+  $('r-liste').replaceChildren(...[...ARTEN, null].flatMap((art) => {
+    const gruppe = passend.filter((r) => (r.art ?? null) === art);
+    return gruppe.length ? [element('h3', art ?? 'Ohne Kategorie'), ...gruppe.map(listenZeile)] : [];
   }));
-  if (!$('r-liste').children.length) {
-    $('r-liste').append(element('p', imBuch ? 'Das Kochbuch ist noch leer.' : 'Noch keine Rezepte.', 'leer'));
+  if (!passend.length) {
+    $('r-liste').append(element('p', alle.length ? 'Kein Rezept passt zum Filter.'
+      : imBuch ? 'Das Kochbuch ist noch leer.' : 'Noch keine Rezepte.', 'leer'));
   }
+}
+
+function listenZeile(r) {
+  let status;
+  if (imBuch) status = gleicherName(rezepte, r.name) ? 'bei euch' : '';
+  else {
+    const anzahl = pruefeRezept(r.id).filter((z) => z.fehlt).length;
+    status = anzahl === 0 ? 'alles da' : anzahl === 1 ? '1 fehlt' : `${anzahl} fehlen`;
+  }
+  const knopf = element('button', '', 'artikel');
+  knopf.type = 'button';
+  knopf.append(element('span', r.name), element('small', status));
+  knopf.onclick = () => oeffne(r.id);
+  const div = element('div', '', 'zeile');
+  div.append(knopf);
+  return div;
 }
 
 function oeffne(id, meldung = '') {
@@ -132,6 +158,8 @@ const gewaehlt = (z) => auswahl.get(z.id) ?? (z.fehlt && !z.eintrag);
 
 function zeichneRezept(rezept) {
   $('r-titel').textContent = rezept.name;
+  $('r-merkmale').textContent = [rezept.art, rezept.vegetarisch && 'vegetarisch',
+    rezept.dauer && `${rezept.dauer} Min.`].filter(Boolean).join(' · ');
   const waehlbar = !imBuch && !!rezept.portionen;
   $('r-portionen').textContent = !waehlbar && rezept.portionen ? `Für ${rezept.portionen} Portionen` : '';
   $('r-wahl-portionen').hidden = !waehlbar;
@@ -320,6 +348,9 @@ $('r-menge').onchange = () => {
   $('r-ergebnis').textContent = '';
   zeichne();
 };
+
+$('r-veg').onclick = () => { nurVeg = !nurVeg; zeichne(); };
+$('r-schnell').onclick = () => { nurSchnell = !nurSchnell; zeichne(); };
 
 $('r-zurueck').onclick = () => {
   offen = null;

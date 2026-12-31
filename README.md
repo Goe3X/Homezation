@@ -23,6 +23,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Kochbuch für alle Haushalte: Admins nehmen Rezepte auf, jeder Haushalt holt sich eine Kopie
 - "Gekocht": verbrauchte Zutaten vom Vorrat abbuchen
 - Essensplan: Gerichte je Tag wählen und das Fehlende der Woche auf die Einkaufsliste setzen
+- Rezepte nach Kategorien, mit Filtern für vegetarisch und schnell
 - Portionen je Tag in halben Schritten, Mengen werden umgerechnet
 - Planänderung: Zutaten wieder von der Liste nehmen
 - Frischeeinkauf: Frisches erst am Kochtag (oder am Tag davor) besorgen

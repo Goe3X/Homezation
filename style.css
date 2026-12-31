@@ -90,3 +90,9 @@ a { color: var(--akzent); }
 #p-tage .mal { width: auto; padding: 0 .35rem; opacity: .65; }
 #p-tage select.portionen { flex: none; width: 4.2rem; }
 #r-wahl-portionen { display: flex; gap: .75rem; align-items: center; }
+
+/* Filter über der Rezeptliste */
+#r-filter { display: flex; gap: .5rem; }
+#r-filter button { flex: 1; background: none; color: inherit; border-color: var(--linie); }
+#r-filter button[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+#r-merkmale { margin: 0; opacity: .65; }

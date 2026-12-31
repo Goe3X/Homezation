@@ -6,7 +6,7 @@ V, STAND = re.findall(r"'([^']+)'", open(os.path.join(APP, 'js/version.js'), enc
 BILDER = os.environ.get("BILDER") or tempfile.mkdtemp()
 from playwright.sync_api import sync_playwright
 STUB = r"""
-const T={kochbuch_rezepte:[],kochbuch_zutaten:[],essensplan:[],einstellungen:[],rezepte:[{id:'r1',name:'Testsuppe',portionen:2,anleitung:'1. Kochen.\nQuelle: https://example.invalid/x'}],rezept_zutaten:[],vorrat:[],produkte:[],artikel:[],geschaefte:[],kategorien:[{id:'k1',name:'Obst & Gemüse'}],mitglieder:[{haushalt_id:'h',user_id:'u'}]};
+const T={kochbuch_rezepte:[],kochbuch_zutaten:[],essensplan:[],einstellungen:[],rezepte:[{id:'r1',name:'Testsuppe',portionen:2,art:'Eintopf & Curry',vegetarisch:true,dauer:45,anleitung:'1. Kochen.\nQuelle: https://example.invalid/x'}],rezept_zutaten:[],vorrat:[],produkte:[],artikel:[],geschaefte:[],kategorien:[{id:'k1',name:'Obst & Gemüse'}],mitglieder:[{haushalt_id:'h',user_id:'u'}]};
 let n=0,cb;
 function merke(r){let p=T.produkte.find(x=>x.name.toLowerCase()===r.name.toLowerCase());
  if(!p){p={id:'p'+(++n),name:r.name,vorrat_fuehren:true};T.produkte.push(p)}
@@ -22,9 +22,9 @@ function q(t){let op='sel',val,f=[],single=false;const o={
   res({data:structuredClone(single?m[0]:m),error:null})}};return o}
 const F={bin_admin:()=>true,
  ins_kochbuch({p_rezept}){const r=T.rezepte.find(x=>x.id===p_rezept);let k=T.kochbuch_rezepte.find(x=>x.name===r.name);if(!k){k={id:'b'+(++n)};T.kochbuch_rezepte.push(k)}
-  Object.assign(k,{name:r.name,portionen:r.portionen,anleitung:r.anleitung});T.kochbuch_zutaten=T.kochbuch_zutaten.filter(z=>z.rezept_id!==k.id);
+  Object.assign(k,{name:r.name,portionen:r.portionen,anleitung:r.anleitung,art:r.art,vegetarisch:r.vegetarisch,dauer:r.dauer});T.kochbuch_zutaten=T.kochbuch_zutaten.filter(z=>z.rezept_id!==k.id);
   for(const z of T.rezept_zutaten.filter(z=>z.rezept_id===r.id))T.kochbuch_zutaten.push({...z,id:'bz'+(++n),rezept_id:k.id,produkt:T.produkte.find(p=>p.id===z.produkt_id).name});return k.id},
- kochbuch_uebernehmen({p_rezept}){const k=T.kochbuch_rezepte.find(x=>x.id===p_rezept);const r={id:'r'+(++n),name:k.name,portionen:k.portionen,anleitung:k.anleitung};T.rezepte.push(r);
+ kochbuch_uebernehmen({p_rezept}){const k=T.kochbuch_rezepte.find(x=>x.id===p_rezept);const r={id:'r'+(++n),name:k.name,portionen:k.portionen,anleitung:k.anleitung,art:k.art,vegetarisch:k.vegetarisch,dauer:k.dauer};T.rezepte.push(r);
   for(const z of T.kochbuch_zutaten.filter(z=>z.rezept_id===k.id))T.rezept_zutaten.push({...z,id:'z'+(++n),rezept_id:r.id,produkt_id:T.produkte.find(p=>p.name===z.produkt).id});return r.id}};
 export function createClient(){const s={user:{id:'u'}};return{from:q,async rpc(f,a){return{data:F[f](a),error:null}},
  auth:{onAuthStateChange(c){cb=c;location.hash.includes('recovery')?c('PASSWORD_RECOVERY',s):c('INIT',null)},async updateUser(v){window.neu=v.password;return{}},async signInWithPassword(){cb('IN',s);return{}},signOut(){cb('OUT',null)}},
@@ -220,7 +220,12 @@ with sync_playwright() as p:
     pg.click('#r-eigene');pg.locator('#r-liste .artikel').click();assert pg.inner_text('#r-ins-buch')=='Ins Kochbuch' and not pg.is_visible('#r-holen')
     pg.click('#r-ins-buch');pg.wait_for_selector('text=Ins Kochbuch übernommen.');assert pg.inner_text('#r-ins-buch')=='Im Kochbuch aktualisieren'
     pg.click('#r-zurueck');pg.click('#r-kochbuch');assert 'bei euch' in pg.inner_text('#r-liste')
+    assert pg.text_content('#r-liste h3')=='Eintopf & Curry'
+    pg.click('#r-schnell');assert 'Kein Rezept passt zum Filter.' in pg.inner_text('#r-liste')
+    pg.click('#r-schnell');pg.click('#r-veg');assert pg.locator('#r-liste .artikel').count()==1
+    pg.screenshot(path=os.path.join(BILDER,'kategorien.png'),full_page=True);pg.click('#r-veg')
     pg.locator('#r-liste .artikel').click();t=pg.inner_text('#r-detail');assert '300 g Linsen' in t and pg.is_disabled('#r-holen'),t
+    assert pg.inner_text('#r-merkmale')=='Eintopf & Curry · vegetarisch · 45 Min.' and not pg.is_visible('#r-filter')
     assert not pg.is_visible('#r-auf-liste') and not pg.is_visible('#r-gekocht') and not pg.is_visible('#r-ins-buch')
     pg.screenshot(path=os.path.join(BILDER,'kochbuch.png'),full_page=True)
     # Haushalt ohne dieses Rezept

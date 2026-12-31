@@ -15,8 +15,9 @@ insert into public.produkte (haushalt_id, name, einheit, kategorie_id)
 insert into public.produkte (haushalt_id, name, einheit) values
   ('00000000-0000-0000-0000-0000000000b1', 'Salz', null),
   ('00000000-0000-0000-0000-0000000000b2', 'salz', 'Pkg');
-insert into public.rezepte (id, haushalt_id, name, portionen) values
-  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000b1', 'Suppe', 2);
+insert into public.rezepte (id, haushalt_id, name, portionen, art, vegetarisch, dauer) values
+  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000b1', 'Suppe', 2,
+   'Eintopf & Curry', true, 30);
 insert into public.rezept_zutaten (haushalt_id, rezept_id, produkt_id, anzahl, einheit)
   select haushalt_id, '00000000-0000-0000-0000-0000000000c1', id,
     case name when 'Linsen' then 200 end, case name when 'Linsen' then 'g' end
@@ -58,6 +59,7 @@ begin
   exception when insufficient_privilege then null;
   end;
   perform public.kochbuch_uebernehmen(b, h);
+  assert (select (art, vegetarisch, dauer) = ('Eintopf & Curry', true, 30::smallint) from public.rezepte), 'Kategorie fehlt';
   assert (select count(*) from public.rezept_zutaten) = 2, 'Kopie unvollständig';
   assert (select count(*) from public.produkte) = 2, 'vorhandener Artikel doppelt';
   assert (select einheit from public.produkte where name = 'salz') = 'Pkg', 'Artikel überschrieben';

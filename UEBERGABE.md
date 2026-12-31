@@ -6,13 +6,13 @@ Zuerst diese Datei lesen, dann `README.md` (Aufbau) und `BACKLOG.md` (offene Pun
 Das Repository ist öffentlich: keine Passwörter, Secret-Keys, E-Mail-Adressen
 oder Namen aus den Daten hier eintragen.
 
-## Stand (30.12.2026)
+## Stand (31.12.2026)
 
-- Version 0.16: Einkaufsliste, Vorratskammer, Rezepte mit Kochbuch, Essensplan, Einstellungen
-- Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 011 eingespielt
+- Version 0.17: Einkaufsliste, Vorratskammer, Rezepte mit Kochbuch, Essensplan, Einstellungen
+- Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 012 eingespielt
 - Live: https://goe3x.github.io/Homezation/
 - Genutzt von zwei Personen in einem Haushalt ("Zuhause")
-- 17 Rezepte in der Datenbank
+- 19 Rezepte in der Datenbank, alle auch im Kochbuch
 - Andere Supabase-Projekte im selben Konto nicht anfassen
 
 ## Arbeitsweise
@@ -67,6 +67,10 @@ oder Namen aus den Daten hier eintragen.
 - "Fehlendes auf die Einkaufsliste" zählt die Gerichte der Woche zusammen;
   steht ein Artikel schon mit kleinerer Menge auf der Liste, wird aufgestockt
 - "Gekocht" bei einem Rezept hakt den heutigen Eintrag ab; er zählt dann nicht mehr
+- Rezepte haben eine Kategorie (Nudeln, Fisch, Pfanne, Eintopf & Curry, Aus dem Ofen,
+  Süßes & Frühstück), "vegetarisch" und eine Gesamtdauer in Minuten; Filter
+  "Vegetarisch" und "Bis 30 Min.". Beim Anlegen neuer Rezepte per SQL mit setzen
+  (in der App noch nicht änderbar)
 - Portionen je Tag in halben Schritten (0,5 bis 12), Vorgabe laut Rezept; Wochenliste,
   "Frisch für heute", Rücknahme und "Gekocht" rechnen damit. Im Rezept selbst
   wählbar, vorbelegt mit dem heutigen Planwert. Weniger Portionen: nachfragen, was

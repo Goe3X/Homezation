@@ -45,3 +45,4 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | 15 | Frischeeinkauf: Wochenliste für Haltbares, Tagesliste für Frisches |
 | 20 | Kochbuch für alle Haushalte, gepflegt vom Admin |
 | - | Portionen je Tag wählen (0,5er-Schritte), Mengen werden umgerechnet |
+| - | Rezepte nach Kategorien, Filter "Vegetarisch" und "Bis 30 Min." |
