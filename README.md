@@ -24,7 +24,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - "Gekocht": verbrauchte Zutaten vom Vorrat abbuchen
 - Essensplan: Gerichte je Tag wählen und das Fehlende der Woche auf die Einkaufsliste setzen
 - Rezepte nach Kategorien, mit Filtern für vegetarisch und schnell
-- Öffnet auch ohne Netz und zeigt den letzten Stand (Ändern nur mit Netz)
+- Ohne Netz: alles ansehen, Einkaufsliste ändern; gesendet wird, sobald wieder Netz da ist
 - Portionen je Tag in halben Schritten, Mengen werden umgerechnet
 - Planänderung: Zutaten wieder von der Liste nehmen
 - Frischeeinkauf: Frisches erst am Kochtag (oder am Tag davor) besorgen
