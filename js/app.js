@@ -73,13 +73,19 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('online', ladeAlle);
 
-// Hinweis, wenn der angezeigte Stand aus dem Gerätespeicher kommt
-netz.beiWechsel((offline, stand) => {
-  $('offline').hidden = !offline;
+// Hinweis bei fehlendem Netz und solange Änderungen auf das Senden warten
+netz.beiWechsel((offline, stand, wartend) => {
+  $('offline').hidden = !offline && !wartend;
   const zeit = stand && new Date(stand).toLocaleString('de-AT',
     { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-  $('offline').textContent = `Offline${zeit ? ` – Stand ${zeit}` : ''}. Ändern geht erst wieder mit Netz.`;
+  const warten = wartend === 1 ? '1 Änderung wartet' : `${wartend} Änderungen warten`;
+  $('offline').textContent = offline
+    ? `Offline${zeit ? ` – Stand ${zeit}` : ''}. ${wartend ? warten + '.' : 'Die Einkaufsliste kannst du trotzdem ändern.'}`
+    : `${warten} auf das Senden.`;
 });
+netz.beiVerlust((fehler) => melde('Eine Änderung konnte nicht gesendet werden: ' + fehler.message));
+// Das Gerät meldet nicht zuverlässig, wann das Netz wieder trägt
+setInterval(() => { if (netz.wartend() && !document.hidden) ladeAlle(); }, 20000);
 
 // Hält die App-Dateien für den Start ohne Netz bereit
 navigator.serviceWorker?.register('./sw.js').catch(() => {});

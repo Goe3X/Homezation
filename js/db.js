@@ -3,7 +3,8 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
 
 // Ohne Netz liefern die Lese-Abfragen den zuletzt geladenen Stand aus dem
-// Gerätespeicher. Ändern geht nur mit Netz.
+// Gerätespeicher. Änderungen an Einkaufsliste und Artikelstamm werden gemerkt
+// und später in derselben Reihenfolge gesendet; alles andere geht nur mit Netz.
 const NETZ_FEHLER = 'Ohne Netz geht das gerade nicht.';
 const WARTEN = 10000; // ms, dann gilt eine Anfrage bei schwachem Netz als gescheitert
 
@@ -22,6 +23,7 @@ async function frage(anfrage) {
   const { data, error, status } = await anfrage;
   if (!error) return data;
   if (status === 0 || error.name === 'AuthRetryableFetchError') throw keinNetz();
+  if (status === 401 || status >= 500) error.spaeter = true; // erneut versuchen
   throw error;
 }
 
@@ -41,23 +43,108 @@ const vergiss = () => {
 };
 
 let offline = !navigator.onLine;
-let hoerer = () => {};
+let hoerer = () => {}, beiVerlust = () => {};
+const wartend = () => hole('wartet') ?? [];
+const meldeNetz = () => hoerer(offline, hole('stand'), wartend().length);
 const setzeNetz = (weg) => {
   offline = weg;
-  hoerer(offline, hole('stand'));
+  meldeNetz();
 };
 addEventListener('offline', () => setzeNetz(true));
 addEventListener('online', () => setzeNetz(false));
 
 export const netz = {
-  // fn(offline, Zeitpunkt des letzten geladenen Stands)
-  beiWechsel: (fn) => { hoerer = fn; fn(offline, hole('stand')); },
+  // fn(offline, Zeitpunkt des letzten geladenen Stands, Anzahl wartender Änderungen)
+  beiWechsel: (fn) => { hoerer = fn; meldeNetz(); },
+  // fn(Fehler), wenn die Datenbank eine gemerkte Änderung ablehnt
+  beiVerlust: (fn) => { beiVerlust = fn; },
+  wartend: () => wartend().length,
 };
+
+// Eine Änderung ist { tabelle, art: 'neu' | 'aendern' | 'loeschen', ids, werte }.
+// So sieht der Gerätestand danach aus:
+function wendeAn({ tabelle, art, ids, werte }) {
+  let zeilen = hole(tabelle) ?? [];
+  if (art === 'neu') {
+    const produkt = (hole('produkte') ?? []).find((p) => p.name.toLowerCase() === werte.name.toLowerCase());
+    zeilen = [...zeilen, { produkt_id: produkt?.id ?? null, ...werte }];
+  } else if (art === 'aendern') zeilen = zeilen.map((z) => (ids.includes(z.id) ? { ...z, ...werte } : z));
+  else zeilen = zeilen.filter((z) => !ids.includes(z.id));
+  lege(tabelle, zeilen);
+}
+
+const fuehreAus = ({ tabelle, art, ids, werte }) => {
+  const t = client.from(tabelle);
+  if (art === 'neu') return frage(t.insert(werte));
+  if (art === 'aendern') return frage(t.update(werte).in('id', ids).select());
+  return frage(t.delete().in('id', ids));
+};
+
+// Neuer Artikel aus der Warteschlange: Hat inzwischen jemand denselben Namen
+// angelegt, gilt die spätere Übertragung, statt einen zweiten Eintrag zu erzeugen.
+async function sendeNeu(op) {
+  const muster = op.werte.name.replace(/[\\%_]/g, '\\$&');
+  const da = await frage(client.from('artikel').select('id')
+    .eq('haushalt_id', op.werte.haushalt_id).ilike('name', muster));
+  if (!da.length) return fuehreAus(op);
+  if (da.some((z) => z.id === op.ids[0])) return; // kam schon an
+  const { id, haushalt_id, erstellt_am, name, ...werte } = op.werte;
+  await fuehreAus({ ...op, art: 'aendern', ids: [da[0].id], werte });
+  // spätere Änderungen gelten dem vorhandenen Eintrag
+  lege('wartet', wartend().map((o) => ({ ...o, ids: o.ids.map((x) => (x === id ? da[0].id : x)) })));
+}
+
+let sendet = null; // nur ein Sendelauf zugleich
+function sende() {
+  sendet ??= (async () => {
+    let op;
+    while (navigator.onLine && (op = wartend()[0])) {
+      // ohne gültige Anmeldung würde die Datenbank alles ablehnen
+      const { data } = await client.auth.getSession();
+      if (!data.session) break;
+      try {
+        await (op.art === 'neu' ? sendeNeu(op) : fuehreAus(op));
+      } catch (fehler) {
+        if (fehler.ohneNetz || fehler.spaeter) break;
+        beiVerlust(fehler); // sonst bliebe alles Weitere hängen
+      }
+      lege('wartet', wartend().slice(1));
+      meldeNetz();
+    }
+  })().finally(() => { sendet = null; });
+  return sendet;
+}
+
+// Sofort ändern, wenn es geht, sonst merken. Gibt die erste betroffene Zeile zurück.
+async function aendere(tabelle, art, ids, werte) {
+  const op = { tabelle, art, ids, werte };
+  if (!wartend().length && navigator.onLine) {
+    try {
+      const zeilen = await fuehreAus(op);
+      if (art === 'aendern' && !zeilen.length) throw new Error('Den Eintrag gibt es nicht mehr.');
+      wendeAn(op);
+      return zeilen?.[0];
+    } catch (fehler) {
+      if (!fehler.ohneNetz) throw fehler;
+    }
+  }
+  // ohne lege(): ist der Speicher voll, soll der Fehler sichtbar werden
+  localStorage.setItem(PRAEFIX + 'wartet', JSON.stringify([...wartend(), op]));
+  wendeAn(op);
+  setzeNetz(offline || !navigator.onLine);
+  sende();
+  return (hole(tabelle) ?? []).find((z) => z.id === ids[0]);
+}
 
 // Liest aus der Datenbank und merkt sich das Ergebnis für später
 async function lesen(name, anfrage, merke = (neu) => neu) {
+  // erst senden, was wartet; solange das nicht geht, gilt der Gerätestand
+  const geaendert = () => (name === 'artikel' || name === 'produkte') && wartend().length;
+  if (wartend().length) await sende();
+  if (geaendert()) return hole(name) ?? [];
   try {
     const daten = await frage(anfrage());
+    if (geaendert()) return hole(name) ?? []; // während des Ladens geändert
     lege(name, merke(daten));
     lege('stand', new Date().toISOString());
     if (offline) setzeNetz(false);
@@ -84,6 +171,8 @@ export const auth = {
   anmelden: (email, password) => frage(client.auth.signInWithPassword({ email, password })),
   abmelden: async () => {
     if (!navigator.onLine) throw keinNetz();
+    await sende();
+    if (wartend().length) throw new Error('Es warten noch Änderungen. Bitte zuerst mit Netz senden.');
     vergiss();
     return client.auth.signOut();
   },
@@ -115,12 +204,18 @@ function beobachte(tabelle, fn) {
 
 export const artikel = {
   alle: () => lesen('artikel', () => client.from('artikel').select('*').order('erstellt_am')),
-  neu: (werte) => frage(client.from('artikel').insert(werte)),
-  aendern: (id, werte) => frage(client.from('artikel').update(werte).eq('id', id).select().single()),
+  // die id entsteht am Gerät, damit auch ohne Netz damit weitergearbeitet werden kann
+  neu: (werte) => {
+    const id = crypto.randomUUID();
+    return aendere('artikel', 'neu', [id], {
+      id, erstellt_am: new Date().toISOString(), geschaeft_id: null, kategorie_id: null,
+      erledigt_am: null, wagen_geschaeft_id: null, ...werte,
+    });
+  },
+  aendern: (id, werte) => aendere('artikel', 'aendern', [id], werte),
   // Alle übergebenen Artikel als gekauft markieren
-  bezahlen: (ids) => frage(client.from('artikel')
-    .update({ erledigt_am: new Date().toISOString(), wagen_geschaeft_id: null }).in('id', ids)),
-  loeschen: (id) => frage(client.from('artikel').delete().eq('id', id)),
+  bezahlen: (ids) => aendere('artikel', 'aendern', ids, { erledigt_am: new Date().toISOString(), wagen_geschaeft_id: null }),
+  loeschen: (id) => aendere('artikel', 'loeschen', [id]),
   beobachten: (fn) => beobachte('artikel', fn),
 };
 
@@ -136,7 +231,8 @@ export const vorrat = {
 export const produkte = {
   alle: () => lesen('produkte', () => client.from('produkte').select('*').order('name')),
   neu: (werte) => frage(client.from('produkte').insert(werte).select().single()),
-  aendern: (id, werte) => frage(client.from('produkte').update(werte).eq('id', id)),
+  // ohne id: offline angelegter Artikel, den Stamm-Eintrag gibt es noch nicht
+  aendern: async (id, werte) => (id ? aendere('produkte', 'aendern', [id], werte) : undefined),
 };
 
 export const rezepte = {

@@ -16,6 +16,7 @@ STUB = re.search(r'STUB = r"""(.*?)"""', lies(TESTS, 'ui_test.py'), re.S).group(
 STUB = STUB.replace('then(res){', "then(res){if(window.ohneNetz)return res({data:null,error:{message:'Failed to fetch'},status:0});")
 STUB = STUB.replace("const T={", "window.ohneNetz=localStorage.getItem('test-netz')==='aus';\nconst T={")
 STUB = STUB.replace('artikel:[],geschaefte', "artikel:[{id:'a1',name:'Milch',erstellt_am:'1',geschaeft_id:null,kategorie_id:null}],geschaefte")
+STUB = STUB.replace('let n=0,cb;', 'window.T=T;\nlet n=0,cb;')
 assert 'Milch' in STUB
 
 h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=APP)
@@ -50,11 +51,41 @@ with sync_playwright() as p:
     pg.reload()
     pg.wait_for_selector('#liste >> text=Milch')
     pg.wait_for_selector('#offline >> text=Offline')
-    pg.locator('#liste input[type=checkbox]').click()
-    pg.wait_for_selector('#meldung >> text=Ohne Netz geht das gerade nicht.')
-    pg.wait_for_timeout(300)
-    assert not pg.locator('#liste input[type=checkbox]').is_checked()
-    pg.screenshot(path=os.path.join(BILDER, 'offline.png'))
+    def dazu(name):
+        pg.fill('#name', name); pg.click('#neu button'); pg.wait_for_selector(f'#liste >> text={name}')
+    # abhaken, hinzufügen, löschen ohne Netz
+    pg.get_by_label('Milch abhaken').click(); pg.wait_for_selector('#chips >> text=Milch')
+    dazu('Brot'); dazu('Salz')
+    pg.once('dialog', lambda d: d.accept()); pg.get_by_label('Salz löschen').click()
+    pg.wait_for_selector('#liste >> text=Salz', state='detached')
+    pg.wait_for_selector('#offline >> text=4 Änderungen warten')
+    # übersteht einen Neustart ohne Netz
+    pg.reload(); pg.wait_for_selector('#liste >> text=Brot')
+    assert 'Milch' in pg.inner_text('#chips') and 'Salz' not in pg.inner_text('#liste')
+    assert not pg.is_visible('#meldung'), pg.inner_text('#meldung')
+    pg.screenshot(path=os.path.join(BILDER, 'offline.png'), full_page=True)
+    # Netz wieder da: in der richtigen Reihenfolge gesendet
+    def netz_da():
+        pg.evaluate("localStorage.removeItem('test-netz'); window.ohneNetz=false; dispatchEvent(new Event('online'))")
+        pg.wait_for_selector('#offline', state='hidden')
+    netz_da()
+    server_stand = pg.evaluate('window.T.artikel.map(a=>[a.name,!!a.erledigt_am])')
+    assert sorted(server_stand) == [['Brot', False], ['Milch', True]], server_stand
+    # Flugmodus: das Gerät selbst meldet kein Netz; Wagen und Bezahlt
+    pg.once('dialog', lambda d: d.accept('Billa')); pg.select_option('#geschaeft', 'neu')
+    pg.wait_for_selector('#einkauf-bei option:text("Billa")', state='attached')
+    c.set_offline(True)
+    pg.select_option('#einkauf-bei', label='Billa')
+    pg.get_by_label('Brot in den Wagen').click(); pg.wait_for_selector('#wagen >> text=Brot')
+    pg.click('#bezahlt'); pg.wait_for_selector('#wagen', state='hidden')
+    assert not pg.evaluate("window.T.artikel.find(a=>a.name==='Brot').erledigt_am")
+    c.set_offline(False)
+    pg.wait_for_selector('#offline', state='hidden')
+    assert pg.evaluate("!!window.T.artikel.find(a=>a.name==='Brot').erledigt_am")
+    pg.select_option('#einkauf-bei', '')
+    # Rest bleibt nur lesbar
+    netz['an'] = False
+    c.set_offline(False)
     pg.click('#reiter-rezepte'); pg.wait_for_selector('#r-liste >> text=Testsuppe')
     pg.click('#reiter-plan'); pg.wait_for_selector('#p-tage .zeile')
     assert not fehler, fehler

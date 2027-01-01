@@ -8,7 +8,6 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 |----|-----|--------------|------|--------|
 | 1 | Test | Live-Sync mit zwei Geräten prüfen | 1 | offen |
 | 4 | Feature | Aufgaben (abwechselnd, übernehmbar) mit Navigation | 2 | offen |
-| 5 | Feature | Offline-Betrieb, Schritt 2: Einkaufsliste ohne Netz ändern (Schritt 1, Lesen, ist fertig) | 1 | offen |
 | 6 | Feature | Ausgaben mit Monatsübersicht, Summe nach dem Einkauf erfassen | 2 | offen |
 | 7 | Verbesserung | Reihenfolge der Kategorien je Geschäft | 3 | offen |
 | 8 | Verbesserung | Geschäfte und Kategorien umbenennen und löschen | 3 | offen |
@@ -46,3 +45,4 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | 20 | Kochbuch für alle Haushalte, gepflegt vom Admin |
 | - | Portionen je Tag wählen (0,5er-Schritte), Mengen werden umgerechnet |
 | - | Rezepte nach Kategorien, Filter "Vegetarisch" und "Bis 30 Min." |
+| 5 | Offline-Betrieb: ansehen und Einkaufsliste ändern |

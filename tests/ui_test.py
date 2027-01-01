@@ -13,8 +13,8 @@ function merke(r){let p=T.produkte.find(x=>x.name.toLowerCase()===r.name.toLower
  Object.assign(p,{einheit:r.einheit??p.einheit,kategorie_id:r.kategorie_id,geschaeft_id:r.geschaeft_id});r.produkt_id=p.id}
 function q(t){let op='sel',val,f=[],single=false;const o={
  select(){return o},order(){return o},single(){single=true;return o},
- eq(k,v){f.push([k,v]);return o},gte(k,v){f.push([k,{ab:v}]);return o},upsert(v){op='ups';val=v;return o},in(k,v){f.push([k,v]);return o},insert(v){op='ins';val=v;return o},update(v){op='upd';val=v;return o},delete(){op='del';return o},
- then(res){let m=T[t].filter(r=>f.every(([k,v])=>v&&v.ab?r[k]>=v.ab:Array.isArray(v)?v.includes(r[k]):r[k]===v));
+ eq(k,v){f.push([k,v]);return o},ilike(k,v){f.push([k,{wie:v}]);return o},gte(k,v){f.push([k,{ab:v}]);return o},upsert(v){op='ups';val=v;return o},in(k,v){f.push([k,v]);return o},insert(v){op='ins';val=v;return o},update(v){op='upd';val=v;return o},delete(){op='del';return o},
+ then(res){let m=T[t].filter(r=>f.every(([k,v])=>v&&v.ab?r[k]>=v.ab:v&&v.wie?String(r[k]).toLowerCase()===v.wie.toLowerCase():Array.isArray(v)?v.includes(r[k]):r[k]===v));
   if(op==='ins'){const r={id:'id'+(++n),erstellt_am:String(n),...val};T[t].push(r);if(t==='artikel')merke(r);if(t==='produkte'){r.vorrat_fuehren=true;r.kategorie_id=null}m=[r]}
   if(op==='ups'){const r=T[t].find(x=>t==='einstellungen'?x.haushalt_id===val.haushalt_id:x.datum===val.datum);if(r)Object.assign(r,val);else T[t].push({id:'id'+(++n),...val})}
   if(op==='upd')m.forEach(r=>{Object.assign(r,val);if(t==='artikel'&&'name' in val)merke(r)});
@@ -27,7 +27,7 @@ const F={bin_admin:()=>true,
  kochbuch_uebernehmen({p_rezept}){const k=T.kochbuch_rezepte.find(x=>x.id===p_rezept);const r={id:'r'+(++n),name:k.name,portionen:k.portionen,anleitung:k.anleitung,art:k.art,vegetarisch:k.vegetarisch,dauer:k.dauer};T.rezepte.push(r);
   for(const z of T.kochbuch_zutaten.filter(z=>z.rezept_id===k.id))T.rezept_zutaten.push({...z,id:'z'+(++n),rezept_id:r.id,produkt_id:T.produkte.find(p=>p.name===z.produkt).id});return r.id}};
 export function createClient(){const s={user:{id:'u'}};return{from:q,async rpc(f,a){return{data:F[f](a),error:null}},
- auth:{onAuthStateChange(c){cb=c;location.hash.includes('recovery')?c('PASSWORD_RECOVERY',s):c('INIT',null)},async updateUser(v){window.neu=v.password;return{}},async signInWithPassword(){cb('IN',s);return{}},signOut(){cb('OUT',null)}},
+ auth:{async getSession(){return{data:{session:s}}},onAuthStateChange(c){cb=c;location.hash.includes('recovery')?c('PASSWORD_RECOVERY',s):c('INIT',null)},async updateUser(v){window.neu=v.password;return{}},async signInWithPassword(){cb('IN',s);return{}},signOut(){cb('OUT',null)}},
  channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){}}}
 """
 h=functools.partial(http.server.SimpleHTTPRequestHandler,directory=APP)

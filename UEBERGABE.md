@@ -6,9 +6,9 @@ Zuerst diese Datei lesen, dann `README.md` (Aufbau) und `BACKLOG.md` (offene Pun
 Das Repository ist öffentlich: keine Passwörter, Secret-Keys, E-Mail-Adressen
 oder Namen aus den Daten hier eintragen.
 
-## Stand (31.12.2026)
+## Stand (01.01.2027)
 
-- Version 0.18: Einkaufsliste, Vorratskammer, Rezepte mit Kochbuch, Essensplan, Einstellungen
+- Version 0.19: Einkaufsliste, Vorratskammer, Rezepte mit Kochbuch, Essensplan, Einstellungen
 - Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 012 eingespielt
 - Live: https://goe3x.github.io/Homezation/
 - Genutzt von zwei Personen in einem Haushalt ("Zuhause")
@@ -71,12 +71,12 @@ oder Namen aus den Daten hier eintragen.
   Süßes & Frühstück), "vegetarisch" und eine Gesamtdauer in Minuten; Filter
   "Vegetarisch" und "Bis 30 Min.". Beim Anlegen neuer Rezepte per SQL mit setzen
   (in der App noch nicht änderbar)
-- Offline, Schritt 1 (ab 0.18): sw.js hält die App-Dateien (erst Netz, dann Speicher),
-  js/db.js hält den letzten Datenstand in localStorage; ohne Netz nur lesen, beim
-  Abmelden wird der Stand gelöscht. Neue JS-Dateien in sw.js eintragen
-  (tests/offline_test.py prüft das). Schritt 2: Einkaufsliste offline ändern
-  (abhaken, Wagen, hinzufügen), später senden; die spätere Übertragung gewinnt,
-  Gelöschtes bleibt gelöscht
+- Offline: sw.js hält die App-Dateien (erst Netz, dann Speicher), js/db.js den letzten
+  Datenstand in localStorage. Neue JS-Dateien in sw.js eintragen (tests/offline_test.py
+  prüft das). Ab 0.19 werden Änderungen an artikel und produkte ohne Netz gemerkt und
+  der Reihe nach gesendet: die spätere Übertragung gewinnt, Gelöschtes bleibt gelöscht,
+  gleichnamige neue Artikel werden zusammengeführt (Menge wird ersetzt, nicht addiert).
+  Vorrat, Plan, Einstellungen, neue Geschäfte und Kategorien nur mit Netz
 - Portionen je Tag in halben Schritten (0,5 bis 12), Vorgabe laut Rezept; Wochenliste,
   "Frisch für heute", Rücknahme und "Gekocht" rechnen damit. Im Rezept selbst
   wählbar, vorbelegt mit dem heutigen Planwert. Weniger Portionen: nachfragen, was
