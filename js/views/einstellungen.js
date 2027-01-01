@@ -52,7 +52,10 @@ export async function laden() {
     const box = element('input');
     box.type = 'checkbox';
     box.checked = istFrisch(p, kategorien);
-    box.onchange = () => versuche(() => db.produkte.aendern(p.id, { frisch: box.checked }));
+    box.onchange = async () => {
+      const ok = await versuche(() => db.produkte.aendern(p.id, { frisch: box.checked }));
+      if (!ok) box.checked = !box.checked; // nicht gespeichert
+    };
     const label = element('label');
     label.append(box, element('span', p.name));
     const div = element('div', '', 'zeile');

@@ -1,6 +1,6 @@
 // Start der App: verbindet Anmeldung und Ansichten
 import { starteAuth } from './auth.js';
-import { haushaltVon } from './db.js';
+import { haushaltVon, netz } from './db.js';
 import { $, element, melde, versuche } from './ui.js';
 import * as einkauf from './views/einkauf.js';
 import * as vorrat from './views/vorrat.js';
@@ -53,20 +53,33 @@ starteAuth((session) => versuche(async () => {
   if (!userId) return;
   const haushaltId = await haushaltVon(userId);
   if (!haushaltId) return melde('Dieser Benutzer gehört zu keinem Haushalt.');
-  await einkauf.starte(haushaltId);
-  await vorrat.starte(haushaltId);
-  await rezepte.starte(haushaltId);
-  await plan.starte(haushaltId);
-  await einstellungen.starte(haushaltId);
+  // einzeln, damit ein Fehler nicht die übrigen Ansichten verhindert
+  for (const modul of [einkauf, vorrat, rezepte, plan, einstellungen]) {
+    await versuche(() => modul.starte(haushaltId));
+  }
+  ladeAlle(); // auch ungeöffnete Reiter, damit sie ohne Netz bereitstehen
 }));
+
+function ladeAlle() {
+  if (!aktiv) return;
+  for (const { modul } of Object.values(ansichten)) if (modul.laden) versuche(modul.laden);
+}
 
 zeige('einkauf');
 
 // iOS trennt die Verbindung im Hintergrund, daher beim Zurückkehren neu laden
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !aktiv) return;
-  versuche(einkauf.laden);
-  versuche(vorrat.laden);
-  versuche(rezepte.laden);
-  versuche(plan.laden);
+  if (!document.hidden) ladeAlle();
 });
+addEventListener('online', ladeAlle);
+
+// Hinweis, wenn der angezeigte Stand aus dem Gerätespeicher kommt
+netz.beiWechsel((offline, stand) => {
+  $('offline').hidden = !offline;
+  const zeit = stand && new Date(stand).toLocaleString('de-AT',
+    { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  $('offline').textContent = `Offline${zeit ? ` – Stand ${zeit}` : ''}. Ändern geht erst wieder mit Netz.`;
+});
+
+// Hält die App-Dateien für den Start ohne Netz bereit
+navigator.serviceWorker?.register('./sw.js').catch(() => {});

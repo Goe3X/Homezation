@@ -1,6 +1,6 @@
 // Anmeldung und Abmeldung
 import { auth } from './db.js';
-import { $, melde } from './ui.js';
+import { $, melde, versuche } from './ui.js';
 
 export function starteAuth(beiWechsel) {
   $('login').onsubmit = async (ev) => {
@@ -28,7 +28,7 @@ export function starteAuth(beiWechsel) {
       $('passwort-fehler').textContent = 'Nicht gespeichert: ' + fehler.message;
     }
   };
-  $('logout').onclick = () => auth.abmelden();
+  $('logout').onclick = () => versuche(auth.abmelden);
   auth.beiWechsel((session, ereignis) => {
     if (ereignis === 'PASSWORD_RECOVERY') $('passwort-dialog').showModal();
     $('login').hidden = !!session;

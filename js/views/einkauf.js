@@ -281,9 +281,12 @@ function zeile(a) {
   const haken = element('input');
   haken.type = 'checkbox';
   // Beim Einkaufen kommt der Artikel in den Wagen, sonst gilt er gleich als gekauft
-  haken.onchange = () => aendere(a.id, einkaufBei
-    ? { wagen_geschaeft_id: einkaufBei }
-    : { erledigt_am: new Date().toISOString(), wagen_geschaeft_id: null });
+  haken.onchange = async () => {
+    const ok = await aendere(a.id, einkaufBei
+      ? { wagen_geschaeft_id: einkaufBei }
+      : { erledigt_am: new Date().toISOString(), wagen_geschaeft_id: null });
+    if (!ok) haken.checked = false; // nicht gespeichert
+  };
   label.append(haken);
   haken.setAttribute('aria-label', a.name + (einkaufBei ? ' in den Wagen' : ' abhaken'));
 

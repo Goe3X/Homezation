@@ -33,7 +33,7 @@ export function createClient(){const s={user:{id:'u'}};return{from:q,async rpc(f
 h=functools.partial(http.server.SimpleHTTPRequestHandler,directory=APP)
 s=http.server.ThreadingHTTPServer(('127.0.0.1',8765),h);threading.Thread(target=s.serve_forever,daemon=True).start()
 with sync_playwright() as p:
-    b=p.chromium.launch();pg=b.new_page(viewport={'width':390,'height':760});err=[]
+    b=p.chromium.launch();pg=b.new_page(viewport={'width':390,'height':760},service_workers='block');err=[]
     pg.on('pageerror',lambda e:err.append(str(e)))
     pg.route('https://cdn.jsdelivr.net/**',lambda r:r.fulfill(body=STUB,content_type='text/javascript',headers={'access-control-allow-origin':'*'}))
     pg.goto('http://127.0.0.1:8765/index.html')
@@ -53,13 +53,13 @@ with sync_playwright() as p:
     pg.fill('#name','äpfel');assert pg.input_value('#einheit')=='Pkg' and pg.input_value('#kategorie')=='k1';pg.fill('#name','')
     pg.locator('.zeile input').first.click();pg.wait_for_selector('#chips button')
     pg.fill('#name','äpfel');pg.click('#neu button');pg.wait_for_timeout(200)
-    assert pg.locator('.zeile').count()==2 and pg.locator('#chips button').count()==0
+    assert pg.locator('#ansicht-einkauf .zeile').count()==2 and pg.locator('#chips button').count()==0
     pg.once('dialog',lambda d:d.accept());pg.get_by_label('löschen').first.click();pg.wait_for_timeout(200)
-    assert pg.locator('.zeile').count()==1
+    assert pg.locator('#ansicht-einkauf .zeile').count()==1
     pg.fill('#name','Brot');pg.select_option('#geschaeft','');pg.click('#neu button:not([type])');pg.wait_for_timeout(200)
     pg.once('dialog',lambda d:d.accept('Spar'));pg.select_option('#geschaeft','neu');pg.wait_for_timeout(200)
     pg.fill('#name','Käse');pg.click('#neu button:not([type])');pg.wait_for_timeout(200)
-    alle=pg.locator('.zeile').count()
+    alle=pg.locator('#ansicht-einkauf .zeile').count()
     pg.locator('.zeile .artikel',has_text='Brot').click();assert pg.input_value('#b-name')=='Brot';pg.click('#b-abbrechen')
     pg.select_option('#einkauf-bei',label='Billa');t=pg.inner_text('#liste')
     assert 'Brot' in t and 'Käse' not in t and 'Egal wo' not in t and not pg.is_visible('#neu'),t
@@ -236,7 +236,7 @@ with sync_playwright() as p:
     pg.once('dialog',lambda d:d.accept());pg.click('#r-entfernen');pg.wait_for_selector('text=Das Kochbuch ist noch leer.')
     pg.screenshot(path=os.path.join(BILDER,'kochbuchleer.png'))
     pg.click('#logout');pg.wait_for_selector('#login:not([hidden])')
-    r=b.new_page();r.on('pageerror',lambda e:err.append(str(e)))
+    r=b.new_page(service_workers='block');r.on('pageerror',lambda e:err.append(str(e)))
     r.route('https://cdn.jsdelivr.net/**',lambda x:x.fulfill(body=STUB,content_type='text/javascript',headers={'access-control-allow-origin':'*'}))
     r.goto('http://127.0.0.1:8765/index.html#type=recovery');r.wait_for_selector('#passwort-dialog[open]')
     r.screenshot(path=os.path.join(BILDER,'passwort.png'));r.fill('#neues-passwort','testwert123');r.click('#passwort-neu button');r.wait_for_selector('#passwort-dialog:not([open])',state='attached')

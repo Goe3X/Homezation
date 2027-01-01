@@ -19,6 +19,8 @@ export function element(tag, text, klasse) {
   return e;
 }
 
+let haltBis = 0; // Netzfehler nicht sofort wieder ausblenden
+
 export function melde(text) {
   $('meldung').textContent = text;
   $('meldung').hidden = !text;
@@ -36,10 +38,11 @@ export function zahl(id) {
 export async function versuche(aktion) {
   try {
     await aktion();
-    melde('');
+    if (Date.now() > haltBis) melde('');
     return true;
   } catch (fehler) {
     melde('Das hat nicht geklappt: ' + fehler.message);
+    if (fehler.ohneNetz) haltBis = Date.now() + 4000;
     return false;
   }
 }

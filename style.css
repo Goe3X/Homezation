@@ -96,3 +96,7 @@ a { color: var(--akzent); }
 #r-filter button { flex: 1; background: none; color: inherit; border-color: var(--linie); }
 #r-filter button[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #fff; }
 #r-merkmale { margin: 0; opacity: .65; }
+
+/* Meldungen bleiben auch nach dem Scrollen sichtbar */
+#meldung { position: sticky; top: env(safe-area-inset-top); z-index: 1; }
+#offline { border: 1px solid var(--linie); border-radius: .5rem; padding: .5rem .75rem; font-size: .9rem; }
