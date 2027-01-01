@@ -104,7 +104,7 @@ oder Namen aus den Daten hier eintragen.
   ohne Datum bei heute; spätere Tage nur Vorschau. Noch offen: ob spätere Tage
   schon abgehakt werden können
 
-## Grundkonzept: mehrere Haushalte (noch nicht gebaut) und Kochbuch (gebaut)
+## Grundkonzept: mehrere Haushalte (Stufe 1 in Arbeit: supabase/neuer_haushalt.sql) und Kochbuch (gebaut)
 
 Anlass: Freunde möchten die App nutzen. Die Trennung je Haushalt (`haushalt_id`,
 Row Level Security) ist schon vorhanden.
