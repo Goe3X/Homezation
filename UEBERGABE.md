@@ -11,7 +11,9 @@ oder Namen aus den Daten hier eintragen.
 - Version 0.19: Einkaufsliste, Vorratskammer, Rezepte mit Kochbuch, Essensplan, Einstellungen
 - Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 012 eingespielt
 - Live: https://goe3x.github.io/Homezation/
-- Genutzt von zwei Personen in einem Haushalt ("Zuhause")
+- Genutzt von zwei Personen im Haushalt "Zuhause"; dazu "Testhaushalt" mit einem
+  Testbenutzer. Zuordnung: Tabelle mitglieder (user_id, haushalt_id), je Benutzer
+  ein Haushalt
 - 19 Rezepte in der Datenbank, alle auch im Kochbuch
 - Andere Supabase-Projekte im selben Konto nicht anfassen
 
@@ -104,7 +106,7 @@ oder Namen aus den Daten hier eintragen.
   ohne Datum bei heute; spätere Tage nur Vorschau. Noch offen: ob spätere Tage
   schon abgehakt werden können
 
-## Grundkonzept: mehrere Haushalte (Stufe 1 in Arbeit: supabase/neuer_haushalt.sql) und Kochbuch (gebaut)
+## Grundkonzept: mehrere Haushalte (Stufe 1 fertig: supabase/neuer_haushalt.sql) und Kochbuch (gebaut)
 
 Anlass: Freunde möchten die App nutzen. Die Trennung je Haushalt (`haushalt_id`,
 Row Level Security) ist schon vorhanden.
