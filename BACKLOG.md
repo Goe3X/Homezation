@@ -18,6 +18,8 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | 21 | Feature | Kassenbon beim Bezahlen einscannen: Summe und Positionen erfassen (passt zu 6 Ausgaben) | 3 | offen |
 | 22 | Feature | Essensvorlieben je Haushaltsmitglied, beim Vorschlagen und Planen berücksichtigen | 2 | offen |
 | 23 | Feature | Mehrere Essen pro Tag planen (z. B. Frühstück, Mittag, Abend) | 2 | offen |
+| 24 | Feature | Passwort aus der App zurücksetzen ("Passwort vergessen" und ändern, wenn angemeldet) | 2 | offen |
+| 25 | Feature | Haushalts-Admin: Benutzer anfragen bzw. anlegen (Secret-Key nie in der App; zusammen mit 19 planen) | 2 | offen |
 
 ## Erledigt
 
