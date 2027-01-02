@@ -2,6 +2,7 @@
 // Liste) und das gemeinsame Kochbuch
 import * as db from '../db.js';
 import * as formular from './rezeptform.js';
+import * as kochmodus from './kochmodus.js';
 import { pruefeListe } from './plan.js';
 import { $, einbauen, element, versuche } from '../ui.js';
 import { abbuchung, anzeige, skaliere } from '../mengen.js';
@@ -27,6 +28,7 @@ einbauen('rezepte', `
     <label id="r-wahl-portionen">Portionen <select id="r-menge"></select></label>
     <h3>Zutaten</h3>
     <div id="r-zutaten"></div>
+    <button type="button" id="r-kochen">Kochen</button>
     <button type="button" id="r-auf-liste"></button>
     <button type="button" id="r-gekocht">Gekocht</button>
     <div id="r-pflege">
@@ -63,6 +65,7 @@ let imBuch = false; // Kochbuch statt eigener Rezepte
 let offen = null; // id des angezeigten Rezepts
 let plan = [];
 let portionen = null; // selbst gewählt für das angezeigte Rezept
+let kochtag = null, nachBuchung = null; // gesetzt, wenn aus dem Kochmodus gebucht wird
 const auswahl = new Map(); // selbst gesetzte Haken je Zutat
 
 export async function starte(id) {
@@ -75,6 +78,7 @@ export function beende() {
   auswahl.clear();
   $('r-gekocht-dialog').close();
   formular.schliesse();
+  kochmodus.schliesse();
   $('r-liste').replaceChildren();
   $('r-zutaten').replaceChildren();
   zeigeDetail(false);
@@ -174,7 +178,7 @@ function zeichneRezept(rezept) {
   $('r-wahl-portionen').hidden = !waehlbar;
   if (waehlbar) portionsWahl($('r-menge'), portionenFuer(rezept.id));
 
-  for (const id of ['r-auf-liste', 'r-gekocht']) $(id).hidden = imBuch;
+  for (const id of ['r-kochen', 'r-auf-liste', 'r-gekocht']) $(id).hidden = imBuch;
   $('r-pflege').hidden = imBuch;
   $('r-ins-buch').hidden = imBuch || !admin;
   $('r-holen').hidden = !imBuch;
@@ -263,7 +267,7 @@ const postenText = (z) => z.posten.map((p) => {
   return `−${weg}, ${bleibt}`;
 }).join('; ');
 
-$('r-gekocht').onclick = async () => {
+async function frageAbbuchen() {
   if (!(await versuche(laden))) return; // mit frischem Vorrat rechnen
   const liste = verbrauch(offen);
   const haken = new Map();
@@ -290,7 +294,28 @@ $('r-gekocht').onclick = async () => {
   zaehle();
   knopf.onclick = () => bucheAb([...haken].filter(([, h]) => h.checked).map(([id]) => id));
   $('r-gekocht-dialog').showModal();
+}
+$('r-gekocht').onclick = () => {
+  kochtag = nachBuchung = null;
+  frageAbbuchen();
 };
+// Aus dem Kochmodus: mit dessen Portionen und Tag abbuchen
+kochmodus.beiGekocht(async (id, gewaehltePortionen, datum, danach) => {
+  imBuch = false;
+  offen = id;
+  portionen = gewaehltePortionen;
+  kochtag = datum;
+  nachBuchung = danach;
+  auswahl.clear();
+  await frageAbbuchen();
+});
+$('r-kochen').onclick = () => versuche(() => kochmodus.oeffne(offen, {
+  portionen: portionenFuer(offen),
+  fertig: async (geaendert) => {
+    await versuche(laden);
+    if (geaendert && plan.some((p) => p.rezept_id === offen && !p.gekocht_am)) await pruefeListe();
+  },
+}));
 
 async function bucheAb(ids) {
   $('g-ok').disabled = true; // kein doppeltes Antippen
@@ -305,13 +330,15 @@ async function bucheAb(ids) {
       anzahl++;
     }
     // im Essensplan für heute als gekocht abhaken
-    if (anzahl) await db.plan.gekocht(offen, tag());
+    if (anzahl) await db.plan.gekocht(offen, kochtag ?? tag());
   });
   $('r-gekocht-dialog').close(); // auch bei Fehler, sonst verdeckt er die Meldung
   auswahl.clear();
   if (!ok) return;
   await versuche(laden);
-  $('r-ergebnis').textContent = `${anzahl} ${anzahl === 1 ? 'Zutat' : 'Zutaten'} vom Vorrat abgebucht.`;
+  const meldung = `${anzahl} ${anzahl === 1 ? 'Zutat' : 'Zutaten'} vom Vorrat abgebucht.`;
+  $('r-ergebnis').textContent = meldung;
+  nachBuchung?.(meldung);
 }
 $('g-abbrechen').onclick = () => $('r-gekocht-dialog').close();
 

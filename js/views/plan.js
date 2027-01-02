@@ -1,5 +1,6 @@
 // Ansicht "Essensplan": je Tag ein Gericht, Fehlendes für die Woche auf die Liste
 import * as db from '../db.js';
+import * as kochmodus from './kochmodus.js';
 import { $, einbauen, element, versuche } from '../ui.js';
 import { ruecknahme } from '../mengen.js';
 import { vergleiche, aufListe, mengenText, packung, tag, summen, mitListe, istFrisch, hakenZeile, portionsWahl } from '../zutaten.js';
@@ -118,6 +119,15 @@ function zeichne() {
       menge.disabled = !!eintrag.gekocht_am;
       menge.onchange = () => aenderePortionen(eintrag, Number(menge.value), bisher);
       div.append(element('span', '×', 'mal'), menge);
+    }
+    if (rezept) {
+      const kochen = element('button', 'Kochen ›', 'leise kochen');
+      kochen.type = 'button';
+      kochen.onclick = () => versuche(() => kochmodus.oeffne(rezept.id, {
+        portionen: eintrag.portionen, tag: datum,
+        fertig: (geaendert) => (geaendert ? pruefeListe() : versuche(laden)),
+      }));
+      div.append(kochen);
     }
     return div;
   }));

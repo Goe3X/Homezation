@@ -27,7 +27,7 @@ const F={bin_admin:()=>true,
   for(const z of T.rezept_zutaten.filter(z=>z.rezept_id===r.id))T.kochbuch_zutaten.push({...z,id:'bz'+(++n),rezept_id:k.id,produkt:T.produkte.find(p=>p.id===z.produkt_id).name});return k.id},
  kochbuch_uebernehmen({p_rezept}){const k=T.kochbuch_rezepte.find(x=>x.id===p_rezept);const r={id:'r'+(++n),name:k.name,portionen:k.portionen,anleitung:k.anleitung,art:k.art,vegetarisch:k.vegetarisch,dauer:k.dauer};T.rezepte.push(r);
   for(const z of T.kochbuch_zutaten.filter(z=>z.rezept_id===k.id))T.rezept_zutaten.push({...z,id:'z'+(++n),rezept_id:r.id,produkt_id:T.produkte.find(p=>p.name===z.produkt).id});return r.id}};
-F.rezept_speichern=({p_haushalt,p_id,p_rezept,p_zutaten})=>{let r=T.rezepte.find(x=>x.id===p_id);if(!r){r={id:'r'+(++n)};T.rezepte.push(r)}Object.assign(r,p_rezept);
+F.rezept_speichern=({p_haushalt,p_id,p_rezept,p_zutaten})=>{let r=T.rezepte.find(x=>x.id===p_id);if(!r){r={id:'r'+(++n)};T.rezepte.push(r)}Object.assign(r,p_rezept,{haushalt_id:p_haushalt});
  T.rezept_zutaten=T.rezept_zutaten.filter(z=>z.rezept_id!==r.id);
  for(const z of p_zutaten){let p=T.produkte.find(x=>x.name.toLowerCase()===z.name.toLowerCase());if(!p){p={id:'p'+(++n),name:z.name,vorrat_fuehren:true};T.produkte.push(p)}
   T.rezept_zutaten.push({id:'z'+(++n),rezept_id:r.id,produkt_id:p.id,anzahl:z.anzahl,einheit:z.einheit,hinweis:z.hinweis})}return r.id};
@@ -271,6 +271,42 @@ with sync_playwright() as p:
     assert 'geplant' in frage[0] and 'Nudeln' in pg.inner_text('#w-liste'),frage
     pg.click('#w-ok');pg.wait_for_selector('#p-weg',state='hidden');assert 'Nudeltopf' not in pg.inner_text('#r-liste')
     pg.click('#reiter-einkauf');pg.wait_for_timeout(300);assert 'Nudeln' not in pg.inner_text('#liste')
+    # Kochmodus: Portionen, direkt ändern, Schritte, gekocht
+    pg.click('#reiter-rezepte')
+    if pg.is_visible('#r-zurueck'): pg.click('#r-zurueck')
+    pg.click('#r-neu');pg.fill('#rf-name','Reispfanne');z=pg.locator('.rf-zutat')
+    z.nth(0).locator('.rf-anzahl').fill('100');z.nth(0).locator('.rf-einheit').select_option('g');z.nth(0).locator('.rf-artikel').fill('Reis')
+    pg.fill('#rf-anleitung','1. Reis kochen.\n2. Anrichten.');pg.click('#rf-ok');pg.wait_for_selector('#r-kochen')
+    pg.click('#reiter-vorrat');rein('Reis','1','kg');pg.click('#reiter-plan');pg.wait_for_selector('#p-tage .zeile')
+    tage.nth(3).select_option(label='Reispfanne · alles da');pg.wait_for_timeout(300)
+    if pg.is_visible('#p-weg'): pg.click('#w-nein')
+    menge.last.select_option('4');pg.wait_for_timeout(300)
+    pg.screenshot(path=os.path.join(BILDER,'plankochen.png'),full_page=True)
+    pg.locator('#p-tage .kochen').last.click();pg.wait_for_selector('#km[open]')
+    km=pg.locator('#km-zutaten');assert '200 g Reis' in km.inner_text() and pg.input_value('#km-menge')=='4' and pg.is_disabled('#km-zurueck')
+    km.locator('input').check();pg.screenshot(path=os.path.join(BILDER,'koch1.png'))
+    pg.get_by_label('Reis ändern').click();assert pg.input_value('#km-anzahl')=='200' and 'gespeichert wird sie für 2' in pg.inner_text('#km-zutat-info')
+    pg.fill('#km-anzahl','300');pg.click('#km-zutat-form button:not([type])');pg.wait_for_selector('#km-zutat',state='hidden')
+    assert '300 g Reis' in km.inner_text() and km.locator('input').is_checked()
+    assert pg.evaluate("(async()=>{const d=await import('./js/db.js');const r=(await d.rezepte.alle()).find(x=>x.name==='Reispfanne');return (await d.rezepte.zutaten()).filter(z=>z.rezept_id===r.id).map(z=>z.anzahl)})()")==[150]
+    pg.click('#km-zutat-neu');pg.fill('#km-name','Butter');pg.click('#km-zutat-form button:not([type])');pg.wait_for_selector('#km-zutat',state='hidden');assert 'Butter' in km.inner_text()
+    pg.get_by_label('Butter ändern').click();pg.once('dialog',lambda d:d.accept());pg.click('#km-zutat-weg');pg.wait_for_selector('#km-zutat',state='hidden');assert 'Butter' not in km.inner_text()
+    pg.click('#km-weiter');assert pg.inner_text('#km-nummer')=='Schritt 1 von 2' and pg.inner_text('#km-text')=='Reis kochen.'
+    pg.screenshot(path=os.path.join(BILDER,'koch2.png'))
+    pg.click('#km-schritt-aendern');pg.fill('#km-schritt-feld','Reis 12 Minuten kochen.');pg.click('#km-schritt-form button:not([type])');pg.wait_for_selector('#km-schritt',state='hidden')
+    assert pg.inner_text('#km-text')=='Reis 12 Minuten kochen.'
+    pg.click('#km-schritt-neu');pg.fill('#km-schritt-feld','Abgießen.');pg.click('#km-schritt-form button:not([type])');pg.wait_for_selector('#km-schritt',state='hidden')
+    assert pg.inner_text('#km-nummer')=='Schritt 2 von 3' and pg.inner_text('#km-text')=='Abgießen.'
+    pg.click('#km-schritt-aendern');pg.once('dialog',lambda d:d.accept());pg.click('#km-schritt-weg');pg.wait_for_selector('#km-schritt',state='hidden')
+    assert pg.inner_text('#km-nummer')=='Schritt 2 von 2' and pg.inner_text('#km-text')=='Anrichten.' and pg.inner_text('#km-weiter')=='Gekocht'
+    pg.click('#km-weiter');pg.wait_for_selector('#r-gekocht-dialog[open]');assert 'bleiben 700 g' in pg.inner_text('#g-liste'),pg.inner_text('#g-liste')
+    pg.click('#g-ok');pg.wait_for_selector('#km-ergebnis >> text=vom Vorrat abgebucht')
+    pg.click('#km-zu');pg.wait_for_selector('#km',state='hidden');pg.wait_for_selector('#p-tage >> text=gekocht')
+    if pg.is_visible('#p-weg'): pg.click('#w-nein')
+    pg.click('#reiter-rezepte');pg.wait_for_timeout(200)
+    if pg.is_visible('#r-zurueck'): pg.click('#r-zurueck')
+    pg.locator('#r-liste .artikel',has_text='Reispfanne').click();pg.click('#r-kochen');pg.wait_for_selector('#km[open]');pg.click('#km-zu')
+    assert '150 g Reis' in pg.inner_text('#r-zutaten') or pg.input_value('#r-menge')!='2'
     pg.click('#logout');pg.wait_for_selector('#login:not([hidden])')
     r=b.new_page(service_workers='block');r.on('pageerror',lambda e:err.append(str(e)))
     r.route('https://cdn.jsdelivr.net/**',lambda x:x.fulfill(body=STUB,content_type='text/javascript',headers={'access-control-allow-origin':'*'}))
