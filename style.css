@@ -82,6 +82,14 @@ button:disabled { opacity: .45; }
 #km-zutat-form label { display: grid; gap: .25rem; font-size: .85rem; }
 #km-zutat-form input, #km-zutat-form select { font-size: 1.0625rem; width: 100%; }
 #km-schritt-feld { font: inherit; padding: .6rem .7rem; border: 1px solid var(--linie); border-radius: .5rem; background: Canvas; color: CanvasText; }
+#naechste { display: block; margin: -.5rem 0 .75rem auto; }
+.einkaufen #naechste { display: none; }
+#tage { max-height: 92dvh; }
+#tage h3 { margin-top: 1.25rem; opacity: 1; border-bottom: 1px solid var(--linie); }
+#tage h4 { margin: .6rem 0 .2rem; font-size: .95rem; color: var(--akzent); }
+#tage p { margin: .35rem 0; }
+.t-zeile small { display: block; opacity: .65; }
+#t-zu { width: 100%; margin-top: 1rem; }
 .mitglied { padding: .6rem 0; }
 #version { margin-top: 2rem; text-align: center; font-size: .8rem; opacity: .55; }
 #reiter button { padding-left: .25rem; padding-right: .25rem; }

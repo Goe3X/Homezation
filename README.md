@@ -20,6 +20,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Nachfrage, wenn etwas auf die Liste soll, das noch im Vorrat ist
 - Artikelstamm: Einheit, Kategorie, Geschäft und Packungsgröße je Artikel
 - Rezepte: Zutaten mit dem Vorrat vergleichen und Fehlendes auf die Einkaufsliste setzen
+- "Nächste Tage": je Tag, welches Frische wo zu besorgen ist
 - Rezepte in der App anlegen, bearbeiten und löschen
 - Kochmodus: Zutaten abhaken, Schritt für Schritt kochen, dabei direkt ändern
 - Kochbuch für alle Haushalte: Admins nehmen Rezepte auf, jeder Haushalt holt sich eine Kopie
@@ -54,6 +55,7 @@ js/views/einstellungen.js  Ansicht Einstellungen
 js/views/rezeptform.js     Formular zum Anlegen und Ändern eines Rezepts
 js/views/rezepte.js   Ansicht Rezepte
 js/views/kochmodus.js      Kochmodus (aus Rezept und Essensplan)
+js/views/tage.js           Übersicht "Nächste Tage" (aus der Einkaufsliste)
 supabase/             Migrationen, Setup und Datenbanktests
 tests/                Tests für Mengenrechnung und Oberfläche
 ```
