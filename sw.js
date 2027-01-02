@@ -7,7 +7,7 @@ const DATEIEN = [
   './', 'index.html', 'style.css', 'config.js', 'manifest.webmanifest',
   'js/app.js', 'js/auth.js', 'js/db.js', 'js/ui.js', 'js/mengen.js', 'js/zutaten.js', 'js/version.js',
   'js/views/einkauf.js', 'js/views/vorrat.js', 'js/views/rezepte.js', 'js/views/plan.js',
-  'js/views/einstellungen.js',
+  'js/views/einstellungen.js', 'js/views/rezeptform.js',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 const CDN = 'https://cdn.jsdelivr.net';

@@ -244,6 +244,10 @@ export const produkte = {
 export const rezepte = {
   alle: () => lesen('rezepte', () => client.from('rezepte').select('*').order('name')),
   zutaten: () => lesen('rezept_zutaten', () => client.from('rezept_zutaten').select('*')),
+  // id = null legt an; Rezept und Zutaten werden zusammen gespeichert. Gibt die id zurück.
+  speichern: (haushaltId, id, rezept, zutaten) => frage(client.rpc('rezept_speichern',
+    { p_haushalt: haushaltId, p_id: id, p_rezept: rezept, p_zutaten: zutaten })),
+  loeschen: (id) => frage(client.from('rezepte').delete().eq('id', id)),
 };
 
 // Für alle Haushalte; ändern dürfen nur Admins (prüft die Datenbank)

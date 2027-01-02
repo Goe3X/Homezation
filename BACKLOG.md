@@ -12,9 +12,8 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | 7 | Verbesserung | Reihenfolge der Kategorien je Geschäft | 3 | offen |
 | 8 | Verbesserung | Geschäfte und Kategorien umbenennen und löschen | 3 | offen |
 | 17 | Feature | Tagesübersicht "Nächste Tage": je Tag, was wo zu kaufen ist (nach Alltagstest von 0.14) | 2 | offen |
-| 16 | Feature | Kochmodus: Rezept aus der Wochenansicht öffnen und kochen | 1 | offen |
+| 16 | Feature | Kochmodus: Rezept aus der Wochenansicht öffnen und kochen; Zutaten und Schritte dabei direkt ändern (Mengen auf Grundportionen zurückrechnen) | 1 | offen |
 | 10 | Feature | Hilfeseite in der App für das Nicht-Offensichtliche | 3 | offen |
-| 13 | Feature | Rezepte in der App anlegen und bearbeiten | 3 | offen |
 | 14 | Feature | Einkauf auf Aktionen prüfen: wo gibt es das Produkt günstiger | 3 | offen |
 | 19 | Feature | Weitere Haushalte, Stufe 2: selbst registrieren, Haushalt anlegen oder per Code beitreten | 3 | offen |
 | 21 | Feature | Kassenbon beim Bezahlen einscannen: Summe und Positionen erfassen (passt zu 6 Ausgaben) | 3 | offen |
@@ -46,3 +45,4 @@ Status: offen, in Arbeit, erledigt. Prio: 1 = als Nächstes, 3 = irgendwann.
 | - | Rezepte nach Kategorien, Filter "Vegetarisch" und "Bis 30 Min." |
 | 5 | Offline-Betrieb: ansehen und Einkaufsliste ändern |
 | 18 | Weitere Haushalte, Stufe 1: Skript, Testhaushalt, Trennung geprüft |
+| 13 | Rezepte in der App anlegen, bearbeiten und löschen |

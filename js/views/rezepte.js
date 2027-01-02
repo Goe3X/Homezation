@@ -1,6 +1,8 @@
 // Ansicht "Rezepte": eigene Rezepte (mit dem Vorrat vergleichen, Fehlendes auf die
 // Liste) und das gemeinsame Kochbuch
 import * as db from '../db.js';
+import * as formular from './rezeptform.js';
+import { pruefeListe } from './plan.js';
 import { $, einbauen, element, versuche } from '../ui.js';
 import { abbuchung, anzeige, skaliere } from '../mengen.js';
 import { vergleiche, statusText, aufListe, mengenText, packung, tag, portionsWahl } from '../zutaten.js';
@@ -15,6 +17,7 @@ einbauen('rezepte', `
     <button type="button" id="r-veg" aria-pressed="false">Vegetarisch</button>
     <button type="button" id="r-schnell" aria-pressed="false">Bis 30 Min.</button>
   </div>
+  <button type="button" id="r-neu" class="leise">+ Neues Rezept</button>
   <div id="r-liste"></div>
   <div id="r-detail" hidden>
     <button type="button" id="r-zurueck" class="leise">‹ Alle Rezepte</button>
@@ -26,6 +29,10 @@ einbauen('rezepte', `
     <div id="r-zutaten"></div>
     <button type="button" id="r-auf-liste"></button>
     <button type="button" id="r-gekocht">Gekocht</button>
+    <div id="r-pflege">
+      <button type="button" id="r-bearbeiten" class="leise">✎ Bearbeiten</button>
+      <button type="button" id="r-loeschen" class="leise">Löschen</button>
+    </div>
     <button type="button" id="r-ins-buch" class="leise" hidden></button>
     <button type="button" id="r-holen" hidden></button>
     <button type="button" id="r-entfernen" class="leise" hidden>Aus dem Kochbuch entfernen</button>
@@ -67,6 +74,7 @@ export function beende() {
   imBuch = admin = nurVeg = nurSchnell = false;
   auswahl.clear();
   $('r-gekocht-dialog').close();
+  formular.schliesse();
   $('r-liste').replaceChildren();
   $('r-zutaten').replaceChildren();
   zeigeDetail(false);
@@ -99,6 +107,7 @@ function zeigeDetail(ja) {
   $('r-liste').hidden = ja;
   $('r-wahl').hidden = ja;
   $('r-filter').hidden = ja;
+  $('r-neu').hidden = ja || imBuch;
 }
 
 const gleicherName = (liste, name) => liste.find((r) => r.name.toLowerCase() === name.toLowerCase());
@@ -166,6 +175,7 @@ function zeichneRezept(rezept) {
   if (waehlbar) portionsWahl($('r-menge'), portionenFuer(rezept.id));
 
   for (const id of ['r-auf-liste', 'r-gekocht']) $(id).hidden = imBuch;
+  $('r-pflege').hidden = imBuch;
   $('r-ins-buch').hidden = imBuch || !admin;
   $('r-holen').hidden = !imBuch;
   $('r-entfernen').hidden = !imBuch || !admin;
@@ -340,6 +350,42 @@ $('r-entfernen').onclick = async () => {
   if (!(await versuche(() => db.kochbuch.loeschen(rezept.id)))) return;
   offen = null;
   await versuche(laden);
+};
+
+$('r-neu').onclick = () => oeffneFormular(null);
+$('r-bearbeiten').onclick = async () => {
+  if (!(await versuche(laden))) return; // den neuesten Stand bearbeiten
+  const rezept = rezepte.find((r) => r.id === offen);
+  if (rezept) oeffneFormular(rezept);
+};
+
+function oeffneFormular(rezept) {
+  formular.bearbeite({
+    haushalt: haushaltId, rezept, arten: ARTEN,
+    zutaten: zutaten.filter((z) => z.rezept_id === rezept?.id)
+      .map((z) => ({ ...z, name: produkte.find((p) => p.id === z.produkt_id)?.name })),
+    fertig: async (id) => {
+      await versuche(laden);
+      oeffne(id, 'Gespeichert.');
+      // geplant und weniger Zutaten als vorher: passt die Liste noch?
+      if (plan.some((p) => p.rezept_id === id && !p.gekocht_am)) await pruefeListe();
+    },
+  });
+}
+
+$('r-loeschen').onclick = async () => {
+  if (!(await versuche(laden))) return; // Plan kann sich geändert haben
+  const rezept = rezepte.find((r) => r.id === offen);
+  if (!rezept) return;
+  const tage = plan.filter((p) => p.rezept_id === rezept.id && !p.gekocht_am)
+    .map((p) => new Date(p.datum + 'T12:00').toLocaleDateString('de-AT',
+      { weekday: 'short', day: 'numeric', month: 'numeric' }));
+  const warnung = tage.length ? ` Es ist geplant für ${tage.join(', ')} und verschwindet dort.` : '';
+  if (!confirm(`"${rezept.name}" löschen?${warnung}`)) return;
+  if (!(await versuche(() => db.rezepte.loeschen(rezept.id)))) return;
+  offen = null;
+  await versuche(laden);
+  if (tage.length) await pruefeListe();
 };
 
 $('r-menge').onchange = () => {

@@ -51,6 +51,19 @@ button:disabled { opacity: .45; }
 .erfassen { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .erfassen .breit { grid-column: 1 / -1; }
 .erfassen h2 { margin: 0; }
+#rf { max-height: 92dvh; }
+#rf-form, #rf-form label { display: grid; gap: .25rem; }
+#rf-form { gap: .75rem; }
+#rf-form h2, #rf-form h3 { margin: 0; }
+#rf-form label { font-size: .85rem; }
+#rf-form input, #rf-form select, #rf-form textarea { font-size: 1.0625rem; width: 100%; }
+#rf-form textarea { font-family: inherit; line-height: 1.4; padding: .6rem .7rem; border: 1px solid var(--linie); border-radius: .5rem; background: Canvas; color: CanvasText; }
+.rf-zwei { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: end; }
+#rf-form .rf-haken { display: flex; align-items: center; gap: .5rem; font-size: 1rem; }
+#rf-form .rf-haken input { width: auto; }
+.rf-zutat { display: grid; grid-template-columns: 1fr 1fr auto; gap: .35rem; padding: .5rem 0; border-bottom: 1px solid var(--linie); }
+.rf-zutat .rf-artikel, .rf-zutat .rf-hinweis { grid-column: 1 / -1; }
+#r-pflege { display: flex; justify-content: space-between; }
 .mitglied { padding: .6rem 0; }
 #version { margin-top: 2rem; text-align: center; font-size: .8rem; opacity: .55; }
 #reiter button { padding-left: .25rem; padding-right: .25rem; }

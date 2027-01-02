@@ -19,6 +19,7 @@ function q(t){let op='sel',val,f=[],single=false;const o={
   if(op==='ups'){const r=T[t].find(x=>t==='einstellungen'?x.haushalt_id===val.haushalt_id:x.datum===val.datum);if(r)Object.assign(r,val);else T[t].push({id:'id'+(++n),...val})}
   if(op==='upd')m.forEach(r=>{Object.assign(r,val);if(t==='artikel'&&'name' in val)merke(r)});
   if(op==='del')T[t]=T[t].filter(r=>!m.includes(r));
+  if(op==='del'&&t==='rezepte')for(const k of ['essensplan','rezept_zutaten'])T[k]=T[k].filter(x=>!m.some(r=>r.id===x.rezept_id));
   res({data:structuredClone(single?m[0]:m),error:null})}};return o}
 const F={bin_admin:()=>true,
  ins_kochbuch({p_rezept}){const r=T.rezepte.find(x=>x.id===p_rezept);let k=T.kochbuch_rezepte.find(x=>x.name===r.name);if(!k){k={id:'b'+(++n)};T.kochbuch_rezepte.push(k)}
@@ -26,6 +27,10 @@ const F={bin_admin:()=>true,
   for(const z of T.rezept_zutaten.filter(z=>z.rezept_id===r.id))T.kochbuch_zutaten.push({...z,id:'bz'+(++n),rezept_id:k.id,produkt:T.produkte.find(p=>p.id===z.produkt_id).name});return k.id},
  kochbuch_uebernehmen({p_rezept}){const k=T.kochbuch_rezepte.find(x=>x.id===p_rezept);const r={id:'r'+(++n),name:k.name,portionen:k.portionen,anleitung:k.anleitung,art:k.art,vegetarisch:k.vegetarisch,dauer:k.dauer};T.rezepte.push(r);
   for(const z of T.kochbuch_zutaten.filter(z=>z.rezept_id===k.id))T.rezept_zutaten.push({...z,id:'z'+(++n),rezept_id:r.id,produkt_id:T.produkte.find(p=>p.name===z.produkt).id});return r.id}};
+F.rezept_speichern=({p_haushalt,p_id,p_rezept,p_zutaten})=>{let r=T.rezepte.find(x=>x.id===p_id);if(!r){r={id:'r'+(++n)};T.rezepte.push(r)}Object.assign(r,p_rezept);
+ T.rezept_zutaten=T.rezept_zutaten.filter(z=>z.rezept_id!==r.id);
+ for(const z of p_zutaten){let p=T.produkte.find(x=>x.name.toLowerCase()===z.name.toLowerCase());if(!p){p={id:'p'+(++n),name:z.name,vorrat_fuehren:true};T.produkte.push(p)}
+  T.rezept_zutaten.push({id:'z'+(++n),rezept_id:r.id,produkt_id:p.id,anzahl:z.anzahl,einheit:z.einheit,hinweis:z.hinweis})}return r.id};
 export function createClient(){const s={user:{id:'u'}};return{from:q,async rpc(f,a){return{data:F[f](a),error:null}},
  auth:{async getSession(){return{data:{session:s}}},onAuthStateChange(c){cb=c;location.hash.includes('recovery')?c('PASSWORD_RECOVERY',s):c('INIT',null)},async updateUser(v){window.neu=v.password;return{}},async signInWithPassword(){cb('IN',s);return{}},signOut(){cb('OUT',null)}},
  channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){}}}
@@ -236,6 +241,36 @@ with sync_playwright() as p:
     pg.click('#r-zurueck');pg.click('#r-kochbuch');pg.locator('#r-liste .artikel').click()
     pg.once('dialog',lambda d:d.accept());pg.click('#r-entfernen');pg.wait_for_selector('text=Das Kochbuch ist noch leer.')
     pg.screenshot(path=os.path.join(BILDER,'kochbuchleer.png'))
+    # Rezepte anlegen, bearbeiten, löschen
+    pg.click('#reiter-rezepte')
+    if pg.is_visible('#r-zurueck'): pg.click('#r-zurueck')
+    pg.click('#r-eigene');pg.click('#r-neu');pg.wait_for_selector('#rf[open]');pg.click('#rf-ok')
+    assert 'Namen' in pg.inner_text('#rf-fehler')
+    pg.fill('#rf-name','Nudeltopf');z=pg.locator('.rf-zutat')
+    z.nth(0).locator('.rf-anzahl').fill('abc');z.nth(0).locator('.rf-artikel').fill('Nudeln');pg.click('#rf-ok')
+    assert 'Nudeln' in pg.inner_text('#rf-fehler') and pg.is_visible('#rf')
+    z.nth(0).locator('.rf-anzahl').fill('250');z.nth(0).locator('.rf-einheit').select_option('g')
+    pg.click('#rf-dazu');z.nth(1).locator('.rf-artikel').fill('Pfeffer');z.nth(1).locator('.rf-hinweis').fill('nach Geschmack')
+    pg.fill('#rf-anleitung','1. Kochen.\n2. Essen.');pg.fill('#rf-quelle','https://example.invalid/n')
+    pg.screenshot(path=os.path.join(BILDER,'formular.png'))
+    pg.click('#rf-ok');pg.wait_for_selector('#rf',state='hidden');pg.wait_for_selector('text=Gespeichert.')
+    t=pg.inner_text('#r-detail');assert 'Nudeltopf' in t and '250 g Nudeln' in t and 'Pfeffer' in t and '2. Essen.' in t,t
+    assert pg.get_attribute('#r-quelle','href')=='https://example.invalid/n'
+    pg.click('#r-bearbeiten');pg.wait_for_selector('#rf[open]')
+    assert pg.input_value('#rf-name')=='Nudeltopf' and z.count()==2 and pg.input_value('#rf-anleitung')=='1. Kochen.\n2. Essen.'
+    z.nth(0).locator('.rf-anzahl').fill('300');z.nth(1).locator('button').click();pg.click('#rf-ok');pg.wait_for_selector('#rf',state='hidden')
+    pg.wait_for_selector('#r-zutaten >> text=300 g Nudeln');assert 'Pfeffer' not in pg.inner_text('#r-zutaten')
+    # geplant: Löschen warnt und bietet an, die Zutaten von der Liste zu nehmen
+    pg.click('#reiter-plan');pg.wait_for_selector('#p-tage .zeile');tage.nth(3).select_option(label='Nudeltopf · 1 fehlt');pg.wait_for_timeout(300)
+    if pg.is_visible('#p-weg'): pg.click('#w-nein')
+    pg.click('#p-einkauf');pg.wait_for_selector('#p-dialog[open]');pg.click('#p-ok');pg.wait_for_selector('#p-dialog',state='hidden')
+    pg.click('#reiter-rezepte');pg.wait_for_timeout(200)
+    if pg.is_visible('#r-zurueck'): pg.click('#r-zurueck')
+    pg.locator('#r-liste .artikel',has_text='Nudeltopf').click();frage=[]
+    pg.once('dialog',lambda d:(frage.append(d.message),d.accept()));pg.click('#r-loeschen');pg.wait_for_selector('#p-weg[open]')
+    assert 'geplant' in frage[0] and 'Nudeln' in pg.inner_text('#w-liste'),frage
+    pg.click('#w-ok');pg.wait_for_selector('#p-weg',state='hidden');assert 'Nudeltopf' not in pg.inner_text('#r-liste')
+    pg.click('#reiter-einkauf');pg.wait_for_timeout(300);assert 'Nudeln' not in pg.inner_text('#liste')
     pg.click('#logout');pg.wait_for_selector('#login:not([hidden])')
     r=b.new_page(service_workers='block');r.on('pageerror',lambda e:err.append(str(e)))
     r.route('https://cdn.jsdelivr.net/**',lambda x:x.fulfill(body=STUB,content_type='text/javascript',headers={'access-control-allow-origin':'*'}))

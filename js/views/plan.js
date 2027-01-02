@@ -214,6 +214,12 @@ async function nimmZurueck(ids) {
 }
 $('w-nein').onclick = () => $('p-weg').close();
 
+// Nach dem Ändern oder Löschen eines Rezepts: passt die Einkaufsliste noch?
+export async function pruefeListe() {
+  await versuche(laden);
+  frageRuecknahme();
+}
+
 // Alle Zutaten der geplanten, noch nicht gekochten Gerichte der Woche
 function bedarf() {
   const woche7 = tage();

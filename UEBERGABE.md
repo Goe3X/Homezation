@@ -6,10 +6,10 @@ Zuerst diese Datei lesen, dann `README.md` (Aufbau) und `BACKLOG.md` (offene Pun
 Das Repository ist öffentlich: keine Passwörter, Secret-Keys, E-Mail-Adressen
 oder Namen aus den Daten hier eintragen.
 
-## Stand (01.01.2027)
+## Stand (02.01.2027)
 
-- Version 0.20: Einkaufsliste, Vorratskammer, Rezepte mit Kochbuch, Essensplan, Einstellungen
-- Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 012 eingespielt
+- Version 0.21: Einkaufsliste, Vorratskammer, Rezepte mit Kochbuch, Essensplan, Einstellungen
+- Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 013 eingespielt
 - Live: https://goe3x.github.io/Homezation/
 - Genutzt von zwei Personen im Haushalt "Zuhause"; dazu "Testhaushalt" mit einem
   Testbenutzer. Zuordnung: Tabelle mitglieder (user_id, haushalt_id), je Benutzer

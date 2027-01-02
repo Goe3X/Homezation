@@ -20,6 +20,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Nachfrage, wenn etwas auf die Liste soll, das noch im Vorrat ist
 - Artikelstamm: Einheit, Kategorie, Geschäft und Packungsgröße je Artikel
 - Rezepte: Zutaten mit dem Vorrat vergleichen und Fehlendes auf die Einkaufsliste setzen
+- Rezepte in der App anlegen, bearbeiten und löschen
 - Kochbuch für alle Haushalte: Admins nehmen Rezepte auf, jeder Haushalt holt sich eine Kopie
 - "Gekocht": verbrauchte Zutaten vom Vorrat abbuchen
 - Essensplan: Gerichte je Tag wählen und das Fehlende der Woche auf die Einkaufsliste setzen
@@ -49,6 +50,7 @@ js/views/einkauf.js   Ansicht Einkaufsliste
 js/views/vorrat.js    Ansicht Vorratskammer
 js/views/plan.js      Ansicht Essensplan
 js/views/einstellungen.js  Ansicht Einstellungen
+js/views/rezeptform.js     Formular zum Anlegen und Ändern eines Rezepts
 js/views/rezepte.js   Ansicht Rezepte
 supabase/             Migrationen, Setup und Datenbanktests
 tests/                Tests für Mengenrechnung und Oberfläche
@@ -63,7 +65,7 @@ in `js/app.js`. `index.html` bleibt dabei unverändert.
 1. Supabase-Projekt in einer EU-Region anlegen.
 2. Unter Authentication die Registrierung ausschalten und die Benutzer anlegen.
 3. Die Dateien in `supabase/migrations/` der Reihe nach im SQL Editor ausführen.
-4. `supabase/tests/rls_test.sql` und `vorrat_test.sql`, `plan_test.sql`, `kochbuch_test.sql` ausführen. Ohne Fehlermeldung ist der Test bestanden.
+4. `supabase/tests/rls_test.sql` und `vorrat_test.sql`, `plan_test.sql`, `kochbuch_test.sql`, `rezept_test.sql` ausführen. Ohne Fehlermeldung ist der Test bestanden.
 5. `supabase/setup_haushalt.sql` mit den eigenen Adressen ausführen.
    Für die Kochbuch-Pflege den Admin eintragen:
    `insert into private.admins select id from auth.users where email = '<adresse>';`
