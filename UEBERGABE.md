@@ -8,7 +8,7 @@ oder Namen aus den Daten hier eintragen.
 
 ## Stand (01.01.2027)
 
-- Version 0.19: Einkaufsliste, Vorratskammer, Rezepte mit Kochbuch, Essensplan, Einstellungen
+- Version 0.20: Einkaufsliste, Vorratskammer, Rezepte mit Kochbuch, Essensplan, Einstellungen
 - Datenbank: Supabase-Projekt "Homezation" (EU, `qksygeublzzgsyxnptyy`), Migrationen 001 bis 012 eingespielt
 - Live: https://goe3x.github.io/Homezation/
 - Genutzt von zwei Personen im Haushalt "Zuhause"; dazu "Testhaushalt" mit einem

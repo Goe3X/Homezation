@@ -5,6 +5,9 @@ import { istFrisch } from '../zutaten.js';
 
 // Oberfläche dieser Ansicht
 einbauen('einstellungen', `
+  <h2 id="s-haushalt">Haushalt</h2>
+  <div id="s-mitglieder"></div>
+  <h2>Einkauf</h2>
   <div class="erfassen">
     <label class="breit" for="s-einkaufstag">Tag des Wocheneinkaufs</label>
     <select id="s-einkaufstag" class="breit">
@@ -30,22 +33,31 @@ einbauen('einstellungen', `
 `);
 
 let haushaltId = null;
+let userId = null;
 
-export async function starte(id) {
+export async function starte(id, benutzer) {
   haushaltId = id;
+  userId = benutzer;
 }
 
 export function beende() {
   haushaltId = null;
+  userId = null;
+  $('s-haushalt').textContent = 'Haushalt';
+  $('s-mitglieder').replaceChildren();
   $('s-ergebnis').textContent = '';
   $('s-artikel').replaceChildren();
 }
 
 export async function laden() {
   if (!haushaltId) return;
-  const [werte, produkte, kategorien] = await Promise.all([
+  const [werte, produkte, kategorien, haushalt, mitglieder] = await Promise.all([
     db.einstellungen.laden(), db.produkte.alle(), db.kategorien.alle(),
+    db.haushalt.laden(), db.haushalt.mitglieder(),
   ]);
+  $('s-haushalt').textContent = haushalt ? `Haushalt „${haushalt.name}“` : 'Haushalt';
+  $('s-mitglieder').replaceChildren(...mitglieder.map((m) =>
+    element('div', m.user_id === userId ? `${m.name} (du)` : m.name, 'zeile mitglied')));
   $('s-einkaufstag').value = werte.einkaufstag ?? '';
   $('s-vortag').value = werte.frisch_vortag ? '1' : '';
   $('s-artikel').replaceChildren(...produkte.map((p) => {

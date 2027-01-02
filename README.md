@@ -28,7 +28,7 @@ Statische Web-App auf GitHub Pages, Daten in Supabase.
 - Portionen je Tag in halben Schritten, Mengen werden umgerechnet
 - Planänderung: Zutaten wieder von der Liste nehmen
 - Frischeeinkauf: Frisches erst am Kochtag (oder am Tag davor) besorgen
-- Einstellungen: Tag des Wocheneinkaufs, Zeitpunkt und Artikel für Frisches
+- Einstellungen: Haushalt und Mitglieder, Tag des Wocheneinkaufs, Zeitpunkt und Artikel für Frisches
 
 ## Aufbau
 

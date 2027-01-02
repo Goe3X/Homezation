@@ -1,6 +1,6 @@
 // Start der App: verbindet Anmeldung und Ansichten
 import { starteAuth } from './auth.js';
-import { haushaltVon, netz } from './db.js';
+import { haushalt, haushaltVon, netz } from './db.js';
 import { $, element, melde, versuche } from './ui.js';
 import * as einkauf from './views/einkauf.js';
 import * as vorrat from './views/vorrat.js';
@@ -50,12 +50,14 @@ starteAuth((session) => versuche(async () => {
   rezepte.beende();
   plan.beende();
   einstellungen.beende();
+  $('haushalt').textContent = '';
   if (!userId) return;
   const haushaltId = await haushaltVon(userId);
   if (!haushaltId) return melde('Dieser Benutzer gehört zu keinem Haushalt.');
+  await versuche(async () => { $('haushalt').textContent = (await haushalt.laden())?.name ?? ''; });
   // einzeln, damit ein Fehler nicht die übrigen Ansichten verhindert
   for (const modul of [einkauf, vorrat, rezepte, plan, einstellungen]) {
-    await versuche(() => modul.starte(haushaltId));
+    await versuche(() => modul.starte(haushaltId, userId));
   }
   ladeAlle(); // auch ungeöffnete Reiter, damit sie ohne Netz bereitstehen
 }));

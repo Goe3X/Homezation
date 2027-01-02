@@ -194,6 +194,12 @@ export async function haushaltVon(userId) {
   return mitglied?.haushalt_id ?? null;
 }
 
+// Eigener Haushalt und seine Mitglieder; fremde gibt die Datenbank nicht heraus
+export const haushalt = {
+  laden: async () => (await lesen('haushalte', () => client.from('haushalte').select('*')))[0],
+  mitglieder: () => lesen('mitglieder', () => client.from('mitglieder').select('*').order('name')),
+};
+
 // Meldet Änderungen an einer Tabelle. Gibt eine Funktion zurück, die das Abo beendet.
 function beobachte(tabelle, fn) {
   const kanal = client.channel(tabelle)

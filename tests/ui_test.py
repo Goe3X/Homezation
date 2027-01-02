@@ -6,7 +6,7 @@ V, STAND = re.findall(r"'([^']+)'", open(os.path.join(APP, 'js/version.js'), enc
 BILDER = os.environ.get("BILDER") or tempfile.mkdtemp()
 from playwright.sync_api import sync_playwright
 STUB = r"""
-const T={kochbuch_rezepte:[],kochbuch_zutaten:[],essensplan:[],einstellungen:[],rezepte:[{id:'r1',name:'Testsuppe',portionen:2,art:'Eintopf & Curry',vegetarisch:true,dauer:45,anleitung:'1. Kochen.\nQuelle: https://example.invalid/x'}],rezept_zutaten:[],vorrat:[],produkte:[],artikel:[],geschaefte:[],kategorien:[{id:'k1',name:'Obst & Gemüse'}],mitglieder:[{haushalt_id:'h',user_id:'u'}]};
+const T={kochbuch_rezepte:[],kochbuch_zutaten:[],essensplan:[],einstellungen:[],rezepte:[{id:'r1',name:'Testsuppe',portionen:2,art:'Eintopf & Curry',vegetarisch:true,dauer:45,anleitung:'1. Kochen.\nQuelle: https://example.invalid/x'}],rezept_zutaten:[],vorrat:[],produkte:[],artikel:[],geschaefte:[],kategorien:[{id:'k1',name:'Obst & Gemüse'}],haushalte:[{id:'h',name:'Testhaus'}],mitglieder:[{haushalt_id:'h',user_id:'u',name:'Anna'},{haushalt_id:'h',user_id:'v',name:'Ben'}]};
 let n=0,cb;
 function merke(r){let p=T.produkte.find(x=>x.name.toLowerCase()===r.name.toLowerCase());
  if(!p){p={id:'p'+(++n),name:r.name,vorrat_fuehren:true};T.produkte.push(p)}
@@ -190,6 +190,7 @@ with sync_playwright() as p:
     import datetime
     morgen=(datetime.date.today()+datetime.timedelta(days=1)).isoweekday()%7
     pg.click('#zahnrad');assert pg.inner_text('#titel')=='Einstellungen'
+    pg.wait_for_selector('#s-mitglieder >> text=Anna (du)');assert pg.inner_text('#haushalt')=='Testhaus' and 'Testhaus' in pg.inner_text('#s-haushalt') and pg.locator('.mitglied').count()==2
     pg.select_option('#s-einkaufstag',str(morgen));pg.wait_for_selector('text=Gespeichert')
     pg.screenshot(path=os.path.join(BILDER,'einstellungen.png'))
     pg.click('#reiter-plan');pg.wait_for_timeout(300)
