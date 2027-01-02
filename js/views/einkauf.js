@@ -1,5 +1,6 @@
 // Ansicht "Einkaufsliste"
 import * as db from '../db.js';
+import * as tage from './tage.js';
 import { $, einbauen, element, melde, versuche, zahl } from '../ui.js';
 import { ergaenze, addiere, anzeige } from '../mengen.js';
 import { istFrisch, vergleiche, summen, mitListe, aufListe, hakenZeile, tag } from '../zutaten.js';
@@ -10,6 +11,7 @@ einbauen('einkauf', `
     <label for="einkauf-bei">Einkaufen bei</label>
     <select id="einkauf-bei"></select>
   </div>
+  <button type="button" id="naechste" class="leise">Nächste Tage ›</button>
 
   <form id="neu">
     <input id="name" placeholder="Was brauchen wir?" autocomplete="off" list="vorschlaege" required>
@@ -87,6 +89,7 @@ let haushaltId = null;
 let artikel = [], produkte = [], geschaefte = [], kategorien = [];
 let bearbeitet = null; // Artikel im Bearbeiten-Dialog
 let frisch = { gerichte: [], zutaten: [], vorrat: [], vortag: false };
+let uebersicht = null; // Daten für "Nächste Tage"
 const frischWahl = new Map(); // selbst gesetzte Haken im Kasten
 
 // Gewähltes Geschäft im Einkaufsmodus ('' = Modus aus), je Gerät gemerkt
@@ -109,6 +112,8 @@ export function beende() {
   $('wagen').hidden = true;
   $('frisch').hidden = true;
   frischWahl.clear();
+  uebersicht = null;
+  tage.schliesse();
   $('bearbeiten').close();
   $('doppelt').close();
 }
@@ -126,6 +131,10 @@ export async function laden() {
   frisch = {
     gerichte: plan.filter((p) => p.rezept_id && !p.gekocht_am && p.datum <= bis),
     zutaten: rezeptZutaten, vorrat, vortag, rezepte,
+  };
+  uebersicht = {
+    plan, zutaten: rezeptZutaten, rezepte, produkte, vorrat, artikel, geschaefte, kategorien,
+    vortag, einkaufstag: einstellungen.einkaufstag ?? null,
   };
   $('vorschlaege').replaceChildren(...produkte.map((p) => new Option(p.name)));
   zeichneAuswahl($('geschaeft'), geschaefte, 'Geschäft');
@@ -189,6 +198,10 @@ function zeichneModus() {
   $('einkauf-bei').value = einkaufBei;
   $('app').classList.toggle('einkaufen', !!einkaufBei);
 }
+
+$('naechste').onclick = async () => {
+  if (await versuche(laden)) tage.zeige(uebersicht);
+};
 
 $('einkauf-bei').onchange = () => {
   einkaufBei = $('einkauf-bei').value;
